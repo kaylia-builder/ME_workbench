@@ -2384,3 +2384,158 @@ h1 {
     transform: none !important;
   }
 }
+
+/* Localization layout: longer labels and small-screen language selection. */
+.language-control select {
+  width: 126px;
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 1px solid #454545;
+  border-radius: 5px;
+  background: #202020;
+  color: #ededed;
+  font-size: 12px;
+}
+.language-control {
+  flex-shrink: 0;
+}
+.test-editor-actions {
+  flex-wrap: wrap;
+}
+.breadcrumb {
+  min-width: 0;
+  overflow: hidden;
+}
+.top-actions {
+  flex-shrink: 0;
+}
+.btn {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .topbar {
+    gap: 8px;
+  }
+  .top-actions {
+    gap: 8px;
+  }
+  .language-control select {
+    width: 105px;
+    min-height: 36px;
+    font-size: 11px;
+  }
+  .breadcrumb span:not(.slash) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .breadcrumb {
+    gap: 6px;
+  }
+  .test-editor-actions {
+    flex-wrap: wrap;
+  }
+}
+
+.scenario-editor {
+  padding: 20px;
+}
+.scenario-editor fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.scenario-step,
+.step-result {
+  padding: 16px;
+  border: 1px solid #383838;
+  border-radius: 5px;
+  margin: 14px 0;
+  background: #191919;
+  min-width: 0;
+}
+.step-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.step-heading code {
+  color: #a3b58b;
+  font-size: 11px;
+}
+.step-actions {
+  display: flex;
+  gap: 5px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+.scenario-json {
+  width: 100%;
+  min-height: 80px;
+  resize: vertical;
+  padding: 10px;
+  background: #111;
+  color: #ddd;
+  border: 1px solid #444;
+  border-radius: 4px;
+  font: 12px/1.7 monospace;
+}
+.scenario-help {
+  font-size: 12px;
+  line-height: 1.8;
+  color: #aaa;
+  overflow-wrap: anywhere;
+}
+.scenario-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.scenario-report {
+  border-top: 1px solid #393939;
+  padding-top: 20px;
+}
+.scenario-report h3 {
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+.step-result p {
+  font-size: 12px;
+  line-height: 1.8;
+  color: #bbb;
+}
+.step-result pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+.step-result.failed,
+.step-result.error {
+  border-color: #805048;
+}
+.step-result.skipped {
+  opacity: 0.7;
+}
+@media (max-width: 640px) {
+  .scenario-editor {
+    padding: 14px;
+  }
+  .scenario-step {
+    padding: 12px;
+  }
+  .step-actions {
+    margin-left: 0;
+  }
+  .tests-toolbar > .btn {
+    width: 100%;
+  }
+  .scenario-actions > .btn {
+    flex: 1;
+  }
+}

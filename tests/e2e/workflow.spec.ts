@@ -25,7 +25,7 @@ test('save, pass, mutate, fail, reload, and delete a test through the UI', async
     await page.getByRole('button', { name: new RegExp(name) }).click();
     await page.getByRole('button', { name: 'Run test', exact: true }).click();
     await expect(page.getByText('Assertion passed.', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'counter.set' }).click();
+    await page.getByRole('button', { name: 'counter.set', exact: true }).click();
     await page.getByRole('textbox', { name: 'Request parameters JSON' }).fill('{"value":8}');
     await page.getByRole('button', { name: 'Run operation' }).click();
     await expect(

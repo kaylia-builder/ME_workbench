@@ -1,6 +1,6 @@
 # ME Workbench Product Requirements and MVP
 
-Version: v0.1, for team alignment on scope and responsibilities. Original planning date: November 29, 2026. English edition prepared: November 30, 2026. MVP acceptance deadline: **December 12, 2026, at 23:59 Hong Kong time (UTC+8)**.
+Version: v0.2, for team alignment on scope and responsibilities. Original planning date: November 29, 2026. English edition and two-person task schedule updated: November 30, 2026. MVP acceptance deadline: **December 12, 2026, at 23:59 Hong Kong time (UTC+8)**.
 
 ME Workbench helps developers execute queries and transactions on ME Network, inspect results, and save working interactions as test scenarios with assertions. By December 12, we will deliver a version that a teammate can independently start, connect to a real ME development environment, and use to complete the full testing workflow. Feature status, owners, and the daily schedule are tracked in the [development roadmap, currently in Chinese](ROADMAP.md). The [Chinese PRD](PRD.md) is the corresponding source document.
 
@@ -33,7 +33,7 @@ The core differentiator is turning interactive debugging directly into repeatabl
 | Evidence | Actual requests, transaction hashes, execution records, and test results are retained. Assertion failures and on-chain transaction failures are displayed separately. |
 | Deliverables | Runnable code, startup instructions, example environment variables, sample data, known limitations, and a draft 3–5-minute demo. |
 
-The confirmed planning baseline is **two developers, each contributing 3–4 hours per day**, approximately 78–104 person-hours. November 29 is reserved for planning and excluded from development capacity. Role A owns the frontend and user workflow. Role B owns chain integration and test execution. Both share integration and acceptance testing. Names have not yet been assigned to these roles.
+The confirmed planning baseline is **two developers, each contributing 3–4 hours per day**. Original capacity for November 30–December 12 was 78–104 person-hours. With the local demo now implemented, remaining December 1–12 capacity is 72–96 person-hours; the [two-person task plan](TASKS.md) estimates 64 hours of remaining tasks. Role A owns the frontend and user workflow. Role B owns chain integration and test execution, with explicit integration and acceptance handoffs. Names have not yet been assigned to these roles.
 
 “Complete by December 12” means the MVP meets these criteria; it does not mean a production-grade platform. Planned and actual progress are tracked separately. Finished UI mockups do not count as implemented functionality.
 
@@ -41,7 +41,9 @@ The confirmed planning baseline is **two developers, each contributing 3–4 hou
 
 The official developer center describes EVM and WASM capabilities, but these descriptions do not replace hands-on interface validation. The MVP will support only one execution environment that has been verified end to end. A demo deployed on another chain must not be presented as actual ME integration.
 
-### Validation Required by December 1
+### Technical Validation Checkpoints
+
+Replanned on November 30, 2026, from the existing demo: verify a real query and select the environment by December 1, deliver shared contracts by December 2, and verify a real signed transaction and final status by December 3. The validation scope below is unchanged. The [two-person task plan](TASKS.md) owns current dependencies, responsibilities, and status, replacing the original schedule that placed all validation before December 1.
 
 | Item | Required Evidence | Scope Implication |
 | --- | --- | --- |

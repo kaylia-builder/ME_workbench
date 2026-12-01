@@ -1,6 +1,7 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useI18n } from '../../i18n';
 export function Dialog({
   open,
   onOpenChange,
@@ -14,6 +15,7 @@ export function Dialog({
   description: string;
   children: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
@@ -23,7 +25,7 @@ export function Dialog({
           <DialogPrimitive.Description className="dialog-description">
             {description}
           </DialogPrimitive.Description>
-          <DialogPrimitive.Close className="dialog-close" aria-label="Close dialog">
+          <DialogPrimitive.Close className="dialog-close" aria-label={t('Close dialog')}>
             <X size={18} />
           </DialogPrimitive.Close>
           {children}

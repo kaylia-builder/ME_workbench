@@ -1,4 +1,4 @@
-export type Operation = 'counter.get' | 'counter.set' | 'network.status';
+export type Operation = 'counter.get' | 'counter.set' | 'network.status' | 'me.status' | 'me.block';
 export type AssertionOperator = 'equals' | 'exists';
 export interface Assertion {
   path: string;
@@ -6,6 +6,9 @@ export interface Assertion {
   expected: unknown;
 }
 export interface SavedTest {
+  schemaVersion?: 2;
+  steps?: ScenarioStep[];
+  networkId?: string;
   id: string;
   name: string;
   operation: Operation;
@@ -13,9 +16,23 @@ export interface SavedTest {
   assertion: Assertion;
   createdAt: string;
 }
+export interface ScenarioStep {
+  id: string;
+  operation: Operation;
+  input: Record<string, unknown>;
+  assertion: Assertion;
+}
+export interface StepResult {
+  stepId: string;
+  status: 'passed' | 'failed' | 'error' | 'skipped';
+  execution?: Execution;
+  assertion?: AssertionResult;
+  resolvedAssertion?: Assertion;
+}
 export interface Execution {
   id: string;
-  mode: 'demo';
+  mode: 'demo' | 'me-testnet';
+  networkId?: string;
   operation: Operation;
   input: Record<string, unknown>;
   output: Record<string, unknown>;
@@ -30,6 +47,7 @@ export interface AssertionResult {
   message: string;
 }
 export interface TestRun {
+  steps?: StepResult[];
   id: string;
   testId: string;
   snapshot: SavedTest;
@@ -51,6 +69,22 @@ export const operations: {
   description: string;
   input: string;
 }[] = [
+  {
+    id: 'me.status',
+    name: 'ME testnet status',
+    method: 'QUERY',
+    description:
+      'Query the official ME testnet node. result.value is the verified chain ID; height changes as blocks are produced.',
+    input: '{}',
+  },
+  {
+    id: 'me.block',
+    name: 'ME testnet block',
+    method: 'QUERY',
+    description:
+      'Read a block from the official ME testnet. Pin height for a repeatable hash assertion.',
+    input: '{\n  "height": "5611911"\n}',
+  },
   {
     id: 'counter.get',
     name: 'Read counter',

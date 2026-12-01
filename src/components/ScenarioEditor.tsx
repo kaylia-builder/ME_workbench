@@ -1,0 +1,321 @@
+import { useEffect, useState } from 'react';
+import { operations, type SavedTest, type ScenarioStep, type TestRun } from '../../shared/types';
+import { api } from '../api/client';
+import { useI18n } from '../i18n';
+import { Button } from './ui/button';
+import { Dialog } from './ui/dialog';
+
+type Draft = Omit<ScenarioStep, 'input' | 'assertion'> & {
+  inputText: string;
+  path: string;
+  operator: 'equals' | 'exists';
+  expectedText: string;
+};
+const draft = (step: ScenarioStep): Draft => ({
+  id: step.id,
+  operation: step.operation,
+  inputText: JSON.stringify(step.input, null, 2),
+  path: step.assertion.path,
+  operator: step.assertion.operator,
+  expectedText: JSON.stringify(step.assertion.expected, null, 2) ?? 'null',
+});
+export function ScenarioEditor({
+  test,
+  run,
+  onUpdated,
+}: {
+  test: SavedTest;
+  run?: TestRun;
+  onUpdated: () => Promise<unknown>;
+}) {
+  const { t } = useI18n();
+  const [name, setName] = useState(test.name);
+  const [steps, setSteps] = useState<Draft[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [confirm, setConfirm] = useState(false);
+  useEffect(() => {
+    setName(test.name);
+    setSteps(test.steps!.map(draft));
+    setError('');
+  }, [test]);
+  const real = test.operation.startsWith('me.');
+  const allowed = operations.filter((op) => op.id.startsWith('me.') === real);
+  function change(index: number, patch: Partial<Draft>) {
+    setSteps((current) => current.map((step, i) => (i === index ? { ...step, ...patch } : step)));
+  }
+  function move(index: number, delta: number) {
+    setSteps((current) => {
+      const next = [...current];
+      [next[index], next[index + delta]] = [next[index + delta], next[index]];
+      return next;
+    });
+  }
+  function serialize(): ScenarioStep[] {
+    return steps.map((step) => {
+      let input: unknown;
+      let expected: unknown;
+      try {
+        input = JSON.parse(step.inputText);
+        expected = step.operator === 'exists' ? null : JSON.parse(step.expectedText);
+      } catch {
+        throw new Error('Invalid JSON. Check request parameters.');
+      }
+      if (!input || typeof input !== 'object' || Array.isArray(input))
+        throw new Error('Parameters must be a JSON object.');
+      return {
+        id: step.id,
+        operation: step.operation,
+        input: input as Record<string, unknown>,
+        assertion: { path: step.path, operator: step.operator, expected },
+      };
+    });
+  }
+  async function save(andRun = false) {
+    if (busy) return;
+    setError('');
+    setBusy(true);
+    try {
+      await api(`/scenarios/${test.id}`, 'PUT', { name, steps: serialize() });
+      if (andRun) await api(`/tests/${test.id}/run`, 'POST');
+      await onUpdated();
+      setConfirm(false);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="scenario-editor">
+      <fieldset disabled={busy}>
+        <label className="field">
+          {t('Scenario name')}
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
+        </label>
+        <p className="scenario-help">
+          {t('Steps run in order. A failure skips every remaining step. No rollback is performed.')}
+        </p>
+        {steps.map((step, index) => (
+          <section className="scenario-step" key={step.id} aria-label={`${t('Step')} ${index + 1}`}>
+            <div className="step-heading">
+              <strong>
+                {t('Step')} {index + 1}
+              </strong>
+              <code>{step.id}</code>
+              <div className="step-actions">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={index === 0 || busy}
+                  onClick={() => move(index, -1)}
+                >
+                  {t('Move up')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={index === steps.length - 1 || busy}
+                  onClick={() => move(index, 1)}
+                >
+                  {t('Move down')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={steps.length === 1 || busy}
+                  onClick={() => setSteps((current) => current.filter((_, i) => i !== index))}
+                >
+                  {t('Remove step')}
+                </Button>
+              </div>
+            </div>
+            <label className="field">
+              {t('Operation')}
+              <select
+                value={step.operation}
+                onChange={(e) => {
+                  const op = allowed.find((op) => op.id === e.target.value)!;
+                  change(index, { operation: op.id, inputText: op.input });
+                }}
+              >
+                {allowed.map((op) => (
+                  <option value={op.id} key={op.id}>
+                    {op.id} — {t(op.name)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              {t('Parameters')}
+              <textarea
+                aria-label={t('Parameters')}
+                className="scenario-json"
+                value={step.inputText}
+                onChange={(e) => change(index, { inputText: e.target.value })}
+                spellCheck={false}
+              />
+            </label>
+            <div className="field-row">
+              <label className="field">
+                {t('Response path')}
+                <input
+                  value={step.path}
+                  onChange={(e) => change(index, { path: e.target.value })}
+                />
+              </label>
+              <label className="field operator-field">
+                {t('Condition')}
+                <select
+                  value={step.operator}
+                  onChange={(e) => change(index, { operator: e.target.value as Draft['operator'] })}
+                >
+                  <option value="equals">{t('Equals')}</option>
+                  <option value="exists">{t('Exists')}</option>
+                </select>
+              </label>
+            </div>
+            {step.operator === 'equals' && (
+              <label className="field">
+                {t('Expected value')}
+                <textarea
+                  aria-label={t('Expected value')}
+                  className="scenario-json"
+                  value={step.expectedText}
+                  onChange={(e) => change(index, { expectedText: e.target.value })}
+                  spellCheck={false}
+                />
+              </label>
+            )}
+          </section>
+        ))}
+        <p className="scenario-help">
+          {t('Reference an earlier response with')} <code>{'{"$ref":"step1.result.value"}'}</code>
+        </p>
+        <div className="scenario-actions">
+          <Button
+            variant="secondary"
+            disabled={busy || steps.length >= 20}
+            onClick={() =>
+              setSteps((current) => [
+                ...current,
+                draft({
+                  id: `step_${crypto.randomUUID().slice(0, 8)}`,
+                  operation: allowed[0].id,
+                  input: JSON.parse(allowed[0].input),
+                  assertion: { path: 'result.value', operator: 'exists', expected: null },
+                }),
+              ])
+            }
+          >
+            {t('Add step')}
+          </Button>
+          <Button variant="secondary" disabled={busy} onClick={() => void save()}>
+            {t('Save changes')}
+          </Button>
+          <Button
+            disabled={busy}
+            onClick={() => {
+              setError('');
+              setConfirm(true);
+            }}
+          >
+            {busy ? t('Executing…') : t('Run scenario')}
+          </Button>
+        </div>
+      </fieldset>
+      {error && (
+        <p className="field-error" role="alert">
+          {t(error)}
+        </p>
+      )}
+      {run?.steps && (
+        <section className="scenario-report" aria-label={t('Step report')}>
+          <h3>{t('Latest result')}</h3>
+          <p className={`status ${run.status}`}>
+            {t(run.status[0].toUpperCase() + run.status.slice(1))}
+          </p>
+          <p className="scenario-help">
+            {t('Report uses the saved snapshot from this run. Unsaved edits are not shown.')}
+          </p>
+          {run.steps.map((step, index) => (
+            <div className={`step-result ${step.status}`} key={step.stepId}>
+              <div className="step-heading">
+                <strong>
+                  {t('Step')} {index + 1} · {step.stepId}
+                </strong>
+                <span className={`status ${step.status}`}>
+                  {t(step.status[0].toUpperCase() + step.status.slice(1))}
+                </span>
+              </div>
+              {step.assertion && (
+                <>
+                  <p>{t(step.assertion.message)}</p>
+                  <div className="comparison-grid">
+                    <div>
+                      <span>{t('Expected value')}</span>
+                      <code>
+                        {step.resolvedAssertion?.operator === 'exists'
+                          ? t('Path exists')
+                          : JSON.stringify(
+                              step.resolvedAssertion
+                                ? step.resolvedAssertion.expected
+                                : run.snapshot.steps?.[index].assertion.expected
+                            )}
+                      </code>
+                    </div>
+                    <div>
+                      <span>{t('Actual value')}</span>
+                      <code>{JSON.stringify(step.assertion.actual)}</code>
+                    </div>
+                  </div>
+                </>
+              )}
+              {step.execution && (
+                <details className="raw-response">
+                  <summary>{t('Inspect execution response')}</summary>
+                  <pre>
+                    {JSON.stringify(
+                      {
+                        input: step.execution.input,
+                        output: step.execution.output,
+                        error: step.execution.error,
+                      },
+                      null,
+                      2
+                    )}
+                  </pre>
+                </details>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
+      <Dialog
+        open={confirm}
+        onOpenChange={(value) => !busy && setConfirm(value)}
+        title={t('Run scenario')}
+        description={t(
+          'All steps run again. Local writes change the demo counter and cannot be rolled back automatically. ME steps are read-only.'
+        )}
+      >
+        <p>
+          {t('Steps')}: {steps.length} · {real ? t('ME testnet') : t('Local demo')}
+        </p>
+        {error && (
+          <p className="field-error" role="alert">
+            {t(error)}
+          </p>
+        )}
+        <div className="dialog-actions">
+          <Button variant="secondary" disabled={busy} onClick={() => setConfirm(false)}>
+            {t('Cancel')}
+          </Button>
+          <Button disabled={busy} onClick={() => void save(true)}>
+            {busy ? t('Executing…') : t('Confirm and run')}
+          </Button>
+        </div>
+      </Dialog>
+    </div>
+  );
+}

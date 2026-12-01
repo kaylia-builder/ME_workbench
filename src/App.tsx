@@ -1,3 +1,5 @@
+import { ScenarioEditor } from './components/ScenarioEditor';
+import { useI18n, languageNames, locales, type Locale } from './i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
@@ -42,14 +44,13 @@ import {
 } from '../shared/types';
 
 const format = (value: unknown) => JSON.stringify(value, null, 2) ?? 'null';
-const clock = (value: string) =>
-  new Date(value).toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
 function parseObject(text: string): Record<string, unknown> {
-  const value: unknown = JSON.parse(text);
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    throw new Error('Invalid JSON. Check request parameters.');
+  }
   if (value === null || typeof value !== 'object' || Array.isArray(value))
     throw new Error('Parameters must be a JSON object.');
   return value as Record<string, unknown>;
@@ -85,6 +86,7 @@ function JsonView({ value }: { value: unknown }) {
   );
 }
 function Status({ status }: { status?: string }) {
+  const { t } = useI18n();
   const Icon =
     status === 'passed' || status === 'success'
       ? CircleCheck
@@ -96,15 +98,22 @@ function Status({ status }: { status?: string }) {
       <Icon size={14} />
       {status
         ? status === 'success'
-          ? 'Success'
-          : status[0].toUpperCase() + status.slice(1)
-        : 'Not run'}
+          ? t('Success')
+          : t(status[0].toUpperCase() + status.slice(1))
+        : t('Not run')}
     </span>
   );
 }
 const emptyState: WorkspaceState = { counter: 7, tests: [], executions: [], runs: [] };
 
 export default function App() {
+  const { t, locale, setLocale } = useI18n();
+  const clock = (value: string) =>
+    new Date(value).toLocaleTimeString(locale, {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
   const [page, setPage] = useState<'workbench' | 'tests'>('workbench');
   const [workspace, setWorkspace] = useState(emptyState);
   const [online, setOnline] = useState(false);
@@ -130,6 +139,11 @@ export default function App() {
   const selected = workspace.tests.find((test) => test.id === selectedId);
   const latestRun = workspace.runs.find((run) => run.testId === selectedId);
   const meta = operations.find((op) => op.id === operation)!;
+  const realMode = (page === 'tests' ? selected?.operation : operation)?.startsWith('me.') ?? false;
+  const environmentName = realMode ? t('ME testnet') : t('Local demo');
+  const verifiedME = workspace.executions.find(
+    (item) => item.mode === 'me-testnet' && item.status === 'success'
+  );
 
   const refresh = useCallback(async () => {
     const data = await api<WorkspaceState>('/workspace');
@@ -220,11 +234,18 @@ export default function App() {
     setDialogError('');
     setModal('save');
   }
+  function parseExpected(value: string): unknown {
+    try {
+      return JSON.parse(value);
+    } catch {
+      throw new Error('Enter valid JSON for the expected value.');
+    }
+  }
   function assertion(): Assertion {
     return {
       path: path.trim(),
       operator,
-      expected: operator === 'exists' ? null : JSON.parse(expected),
+      expected: operator === 'exists' ? null : parseExpected(expected),
     };
   }
   async function saveNew() {
@@ -292,6 +313,74 @@ export default function App() {
       setBusy(false);
     }
   }
+  async function createScenario(convert = false) {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const real = selected?.operation.startsWith('me.') ?? operation.startsWith('me.');
+      const steps =
+        convert && selected
+          ? [
+              {
+                id: 'step1',
+                operation: selected.operation,
+                input: selected.input,
+                assertion: selected.assertion,
+              },
+            ]
+          : real
+            ? [
+                {
+                  id: 'step1',
+                  operation: 'me.status',
+                  input: {},
+                  assertion: {
+                    path: 'result.value',
+                    operator: 'equals',
+                    expected: 'mechain_400-1',
+                  },
+                },
+                {
+                  id: 'step2',
+                  operation: 'me.block',
+                  input: { height: { $ref: 'step1.result.height' } },
+                  assertion: { path: 'result.value', operator: 'exists', expected: null },
+                },
+              ]
+            : [
+                {
+                  id: 'step1',
+                  operation: 'counter.set',
+                  input: { value: 7 },
+                  assertion: { path: 'result.value', operator: 'equals', expected: 7 },
+                },
+                {
+                  id: 'step2',
+                  operation: 'counter.get',
+                  input: {},
+                  assertion: {
+                    path: 'result.value',
+                    operator: 'equals',
+                    expected: { $ref: 'step1.result.value' },
+                  },
+                },
+              ];
+      const saved = await api<SavedTest>(
+        convert ? `/scenarios/${selected!.id}` : '/scenarios',
+        convert ? 'PUT' : 'POST',
+        { name: convert ? selected!.name : t('New scenario'), steps }
+      );
+      await refresh();
+      setSelectedId(saved.id);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
   async function deleteTest() {
     if (!selected || busyRef.current) return;
     busyRef.current = true;
@@ -350,17 +439,19 @@ export default function App() {
   const assertionFields = (
     <>
       <label className="field">
-        Test name
+        {' '}
+        {t('Test name')}{' '}
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={100}
-          placeholder="Name this test"
+          placeholder={t('Name this test')}
         />
       </label>
       <div className="field-row">
         <label className="field">
-          Response path
+          {' '}
+          {t('Response path')}{' '}
           <input
             className="mono"
             value={path}
@@ -369,19 +460,22 @@ export default function App() {
           />
         </label>
         <label className="field operator-field">
-          Condition
+          {' '}
+          {t('Condition')}{' '}
           <select
             value={operator}
             onChange={(e) => setOperator(e.target.value as Assertion['operator'])}
           >
-            <option value="equals">Equals</option>
-            <option value="exists">Exists</option>
+            <option value="equals">{t('Equals')}</option>
+            <option value="exists">{t('Exists')}</option>
           </select>
         </label>
       </div>
       {operator === 'equals' && (
         <label className="field">
-          Expected value <span className="field-note">Valid JSON, e.g. 7 or "me-demo"</span>
+          {' '}
+          {t('Expected value')}{' '}
+          <span className="field-note">{t('Valid JSON, e.g. 7 or "me-demo"')}</span>
           <input className="mono" value={expected} onChange={(e) => setExpected(e.target.value)} />
         </label>
       )}
@@ -391,13 +485,14 @@ export default function App() {
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main">
-        Skip to workspace
+        {' '}
+        {t('Skip to workspace')}{' '}
       </a>
       <aside className="sidebar">
         <div className="brand">
           <img src="/favicon.svg" alt="" />
           <div>
-            ME Workbench<span>Developer workspace</span>
+            ME Workbench<span>{t('Developer workspace')}</span>
           </div>
           <span className="version">v0.1</span>
         </div>
@@ -406,12 +501,14 @@ export default function App() {
             <Layers2 size={17} />
           </span>
           <span>
-            Local workspace<small>Personal project</small>
+            {' '}
+            {t('Local workspace')}
+            <small>{t('Personal project')}</small>
           </span>
-          <span className="local-label">LOCAL</span>
+          <span className="local-label">{t('LOCAL')}</span>
         </div>
-        <div className="nav-label">Workspace</div>
-        <nav aria-label="Workspace navigation">
+        <div className="nav-label">{t('Workspace')}</div>
+        <nav aria-label={t('Workspace navigation')}>
           <button
             className={cn('nav-item', page === 'workbench' && 'active')}
             onClick={() => {
@@ -420,7 +517,7 @@ export default function App() {
             }}
           >
             <Terminal size={18} />
-            <span>Workbench</span>
+            <span>{t('Workbench')}</span>
             <kbd>01</kbd>
           </button>
           <button
@@ -432,18 +529,18 @@ export default function App() {
             }}
           >
             <FlaskConical size={18} />
-            <span>Tests</span>
+            <span>{t('Tests')}</span>
             <span className="nav-count">{workspace.tests.length}</span>
           </button>
         </nav>
         <div className="collection-head">
-          <span className="nav-label">Demo collection</span>
-          <span className="collection-count">3</span>
+          <span className="nav-label">{t('Operations')}</span>
+          <span className="collection-count">{operations.length}</span>
         </div>
         <div className="collection-name">
           <ChevronDown size={14} />
           <FileCode2 size={15} />
-          <span>Counter application</span>
+          <span>{t('ME queries & local demo')}</span>
         </div>
         <div className="collection-operations">
           {operations.map((op) => (
@@ -465,10 +562,11 @@ export default function App() {
         <div className="sidebar-bottom">
           <div className="sidebar-note">
             <Code2 size={18} />
-            <strong>From request to regression test.</strong>
-            <p>Run an operation. Save what should happen. Check it again.</p>
+            <strong>{t('From request to regression test.')}</strong>
+            <p>{t('Run an operation. Save what should happen. Check it again.')}</p>
             <button onClick={() => showModal('guide')}>
-              Read the quick guide <BookOpen size={13} />
+              {' '}
+              {t('Read the quick guide')} <BookOpen size={13} />
             </button>
           </div>
           <button className="environment-button" onClick={() => showModal('environment')}>
@@ -476,13 +574,14 @@ export default function App() {
               <Database size={17} />
             </span>
             <span>
-              Local simulator<small>No ME node connected</small>
+              {environmentName}
+              <small>{realMode ? t('Read-only · mechain_400-1') : t('Simulated counter')}</small>
             </span>
             <Settings2 size={16} />
           </button>
           <div className="sidebar-footer">
             <span>ME Workbench</span>
-            <span>Phase 01</span>
+            <span>{t('Phase 01')}</span>
           </div>
         </div>
       </aside>
@@ -490,19 +589,32 @@ export default function App() {
         <header className="topbar">
           <div className="breadcrumb">
             <Layers2 size={16} />
-            <span>Local workspace</span>
+            <span>{t('Local workspace')}</span>
             <span className="slash">/</span>
-            <strong>{page === 'workbench' ? 'Workbench' : 'Tests'}</strong>
+            <strong>{page === 'workbench' ? t('Workbench') : t('Tests')}</strong>
           </div>
           <div className="top-actions">
+            <label className="language-control">
+              <span className="sr-only">{t('Language')}</span>
+              <select
+                aria-label={t('Language')}
+                value={locale}
+                onChange={(event) => setLocale(event.target.value as Locale)}
+              >
+                {locales.map((code) => (
+                  <option key={code} value={code} lang={code}>
+                    {languageNames[code]}
+                  </option>
+                ))}
+              </select>
+            </label>
             <span className={cn('service-indicator', online && 'online')}>
               <span />
-              {online ? 'Local API ready' : 'API disconnected'}
+              {online ? t('Local API ready') : t('API disconnected')}
             </span>
             <div className="top-divider" />
             <button onClick={() => showModal('guide')} className="guide-button">
-              <BookOpen size={16} />
-              Quick guide
+              <BookOpen size={16} /> {t('Quick guide')}{' '}
             </button>
             <span className="avatar">ME</span>
           </div>
@@ -510,41 +622,54 @@ export default function App() {
         <main id="main" className="main-content">
           <div className="page-heading">
             <div>
-              <div className="eyebrow">BUILD · INSPECT · VERIFY</div>
+              <div className="eyebrow">{t('BUILD · INSPECT · VERIFY')}</div>
               <div className="title-row">
-                <h1>{page === 'workbench' ? 'Workbench' : 'Tests'}</h1>
-                <span className="phase-tag">Preview</span>
+                <h1>{page === 'workbench' ? t('Workbench') : t('Tests')}</h1>
+                <span className="phase-tag">{t('Preview')}</span>
               </div>
               <p>
                 {page === 'workbench'
-                  ? 'A working request is the beginning of a reliable test.'
-                  : 'Your expectations, saved. Run them again whenever things change.'}
+                  ? t('A working request is the beginning of a reliable test.')
+                  : t('Your expectations, saved. Run them again whenever things change.')}
               </p>
             </div>
             <Button variant="secondary" onClick={() => showModal('environment')}>
               <Database size={15} />
-              <span>Local demo</span>
+              <span>{environmentName}</span>
               <ChevronDown size={14} />
             </Button>
           </div>
           <div className="demo-notice">
             <ShieldCheck size={17} />
             <span>
-              <strong>Demo environment.</strong> Operations run on a local simulator. No ME Network
-              transactions are sent.
+              {realMode ? (
+                <>
+                  <strong>{t('ME testnet · read-only.')}</strong>{' '}
+                  {t(
+                    'Queries use official nodes and verify mechain_400-1. No wallet or transaction signing.'
+                  )}{' '}
+                </>
+              ) : (
+                <>
+                  <strong>{t('Demo environment.')}</strong>{' '}
+                  {t(
+                    'Operations run on a local simulator. No ME Network transactions are sent.'
+                  )}{' '}
+                </>
+              )}
             </span>
-            <span className="demo-badge">SIMULATED</span>
+            <span className="demo-badge">{realMode ? t('TESTNET') : t('SIMULATED')}</span>
           </div>
           {error && (
             <div className="error-banner" role="alert">
               <CircleX size={17} />
-              <span>{error}</span>
+              <span>{t(error)}</span>
               <button
                 onClick={() => {
                   setError('');
                   if (!online) void refresh().catch((e) => setError(e.message));
                 }}
-                aria-label="Dismiss error or retry connection"
+                aria-label={t('Dismiss error or retry connection')}
               >
                 <X size={16} />
               </button>
@@ -558,44 +683,49 @@ export default function App() {
                     {meta.method}
                   </span>
                   <span className="operation-path">
-                    demo.{operation.split('.')[0]}
+                    {operation.startsWith('me.')
+                      ? t('ME testnet')
+                      : `demo.${operation.split('.')[0]}`}
                     <span>/</span>
                     <strong>{operation.split('.')[1]}</strong>
                   </span>
                 </div>
                 <span className="local-only">
-                  <span /> Local execution
+                  <span /> {realMode ? t('Official RPC query') : t('Local execution')}
                 </span>
               </div>
               <div className="workbench-grid">
-                <section className="request-panel panel" aria-label="Request editor">
+                <section className="request-panel panel" aria-label={t('Request editor')}>
                   <div className="panel-heading">
                     <div>
                       <Code2 size={17} />
-                      <h2>Request</h2>
+                      <h2>{t('Request')}</h2>
                     </div>
-                    <span className="panel-meta">{meta.name}</span>
+                    <span className="panel-meta">{t(meta.name)}</span>
                   </div>
-                  <div className="panel-tabs" role="tablist" aria-label="Request view">
+                  <div className="panel-tabs" role="tablist" aria-label={t('Request view')}>
                     <button
                       role="tab"
                       aria-selected={requestTab === 'parameters'}
                       onClick={() => setRequestTab('parameters')}
                     >
-                      Parameters<span className="tiny-tag">JSON</span>
+                      {' '}
+                      {t('Parameters')}
+                      <span className="tiny-tag">JSON</span>
                     </button>
                     <button
                       role="tab"
                       aria-selected={requestTab === 'reference'}
                       onClick={() => setRequestTab('reference')}
                     >
-                      Reference
+                      {' '}
+                      {t('Reference')}{' '}
                     </button>
                   </div>
                   {requestTab === 'parameters' ? (
                     <div className="editor-wrap">
                       <div className="editor-caption">
-                        <label htmlFor="request-json">Request body</label>
+                        <label htmlFor="request-json">{t('Request body')}</label>
                         <button
                           onClick={() => {
                             try {
@@ -606,8 +736,7 @@ export default function App() {
                             }
                           }}
                         >
-                          <Braces size={13} />
-                          Format JSON
+                          <Braces size={13} /> {t('Format JSON')}{' '}
                         </button>
                       </div>
                       <div className="code-editor">
@@ -618,7 +747,7 @@ export default function App() {
                         </div>
                         <textarea
                           id="request-json"
-                          aria-label="Request parameters JSON"
+                          aria-label={t('Request parameters JSON')}
                           value={input}
                           onChange={(e) => setInput(e.target.value)}
                           spellCheck={false}
@@ -632,23 +761,29 @@ export default function App() {
                     </div>
                   ) : (
                     <div className="reference">
-                      <h3>{meta.name}</h3>
-                      <p>{meta.description}</p>
+                      <h3>{t(meta.name)}</h3>
+                      <p>{t(meta.description)}</p>
                       <dl>
-                        <dt>Operation</dt>
+                        <dt>{t('Operation')}</dt>
                         <dd>{operation}</dd>
-                        <dt>Parameters</dt>
+                        <dt>{t('Parameters')}</dt>
                         <dd>
                           {meta.method === 'WRITE'
-                            ? 'value: non-negative safe integer'
-                            : 'Empty JSON object {}'}
+                            ? t('value: non-negative safe integer')
+                            : operation === 'me.block'
+                              ? t('height: positive integer string; omit for latest')
+                              : t('Empty JSON object {}')}
                         </dd>
-                        <dt>Response path</dt>
+                        <dt>{t('Response path')}</dt>
                         <dd>
                           {operation === 'network.status' ? 'result.network' : 'result.value'}
                         </dd>
-                        <dt>Execution</dt>
-                        <dd>Local simulator only</dd>
+                        <dt>{t('Execution')}</dt>
+                        <dd>
+                          {realMode
+                            ? t('Official ME testnet, read-only')
+                            : t('Local simulator only')}
+                        </dd>
                       </dl>
                     </div>
                   )}
@@ -656,25 +791,28 @@ export default function App() {
                     <div>
                       <span className="request-hint">
                         {meta.method === 'WRITE'
-                          ? 'Writes local demo state only.'
-                          : 'Read-only operation. No signature needed.'}
+                          ? t('Writes local demo state only.')
+                          : realMode
+                            ? t('Queries the official ME testnet. No signature needed.')
+                            : t('Read-only operation. No signature needed.')}
                       </span>
                       <Button onClick={() => void execute()} disabled={busy || !online}>
                         {busy ? (
                           <LoaderCircle size={15} className="spin" />
                         ) : (
                           <Play size={15} fill="currentColor" />
-                        )}
-                        Run operation<kbd>⌘ ↵</kbd>
+                        )}{' '}
+                        {t('Run operation')}
+                        <kbd>⌘ ↵</kbd>
                       </Button>
                     </div>
                   </div>
                 </section>
-                <section className="response-panel panel" aria-label="Operation response">
+                <section className="response-panel panel" aria-label={t('Operation response')}>
                   <div className="panel-heading">
                     <div>
                       <Braces size={17} />
-                      <h2>Response</h2>
+                      <h2>{t('Response')}</h2>
                     </div>
                     {execution ? (
                       <div className="response-meta">
@@ -683,34 +821,38 @@ export default function App() {
                       </div>
                     ) : (
                       <span className="panel-meta">
-                        {busy ? 'Executing…' : 'Waiting for a request'}
+                        {busy ? t('Executing…') : t('Waiting for a request')}
                       </span>
                     )}
                   </div>
                   <div
                     className="panel-tabs response-tabs"
                     role="tablist"
-                    aria-label="Response view"
+                    aria-label={t('Response view')}
                   >
                     <button
                       role="tab"
                       aria-selected={tab === 'response'}
                       onClick={() => setTab('response')}
                     >
-                      Response<span className="tiny-tag">JSON</span>
+                      {' '}
+                      {t('Response')}
+                      <span className="tiny-tag">JSON</span>
                     </button>
                     <button
                       role="tab"
                       aria-selected={tab === 'history'}
                       onClick={() => setTab('history')}
                     >
-                      History<span className="tab-count">{activeExecutions.length}</span>
+                      {' '}
+                      {t('History')}
+                      <span className="tab-count">{activeExecutions.length}</span>
                     </button>
                     <button
                       className="copy-button"
                       disabled={!execution}
                       onClick={() => void copyResponse()}
-                      aria-label="Copy response"
+                      aria-label={t('Copy response')}
                     >
                       {copied ? <Check size={15} /> : <Copy size={15} />}
                     </button>
@@ -740,8 +882,8 @@ export default function App() {
                         ) : (
                           <div className="empty-result">
                             <History size={28} />
-                            <h3>No requests yet</h3>
-                            <p>Executed operations will appear here.</p>
+                            <h3>{t('No requests yet')}</h3>
+                            <p>{t('Executed operations will appear here.')}</p>
                           </div>
                         )}
                       </div>
@@ -752,16 +894,18 @@ export default function App() {
                         <div className="empty-icon">
                           <Braces size={31} />
                         </div>
-                        <h3>{busy ? 'Running your operation' : 'Ready when you are'}</h3>
+                        <h3>{busy ? t('Running your operation') : t('Ready when you are')}</h3>
                         <p>
                           {busy
-                            ? 'Waiting for the local API response.'
-                            : 'Run an operation to inspect its response, then save it as a repeatable test.'}
+                            ? t('Waiting for the query response.')
+                            : t(
+                                'Run an operation to inspect its response, then save it as a repeatable test.'
+                              )}
                         </p>
                         <div className="empty-shortcut">
                           <kbd>⌘</kbd>
                           <kbd>↵</kbd>
-                          <span>to run an operation</span>
+                          <span>{t('to run an operation')}</span>
                         </div>
                       </div>
                     )}
@@ -770,45 +914,49 @@ export default function App() {
                     <span>
                       <span className="small-indicator" />
                       {execution
-                        ? `Completed at ${clock(execution.createdAt)}`
-                        : 'Results stay on your machine'}
+                        ? t('Completed at {time}', { time: clock(execution.createdAt) })
+                        : t('Results stay on your machine')}
                     </span>
                     <Button variant="secondary" onClick={openSave} disabled={!execution || busy}>
-                      <Plus size={15} />
-                      Save as Test
+                      <Plus size={15} /> {t('Save as Test')}{' '}
                     </Button>
                   </div>
                 </section>
               </div>
-              <section className="workflow-strip" aria-label="Testing workflow">
+              <section className="workflow-strip" aria-label={t('Testing workflow')}>
                 <div>
                   <span className="step-number">01</span>
                   <div>
-                    <h3>Execute an operation</h3>
-                    <p>Start with a query or a local write.</p>
+                    <h3>{t('Execute an operation')}</h3>
+                    <p>{t('Start with a query or a local write.')}</p>
                   </div>
                 </div>
                 <ChevronRight size={15} />
                 <div>
                   <span className="step-number">02</span>
                   <div>
-                    <h3>Save an expectation</h3>
-                    <p>Choose a response field and its value.</p>
+                    <h3>{t('Save an expectation')}</h3>
+                    <p>{t('Choose a response field and its value.')}</p>
                   </div>
                 </div>
                 <ChevronRight size={15} />
                 <div>
                   <span className="step-number">03</span>
                   <div>
-                    <h3>Run it again</h3>
-                    <p>See exactly what passed or changed.</p>
+                    <h3>{t('Run it again')}</h3>
+                    <p>{t('See exactly what passed or changed.')}</p>
                   </div>
                 </div>
               </section>
               <div className="workspace-caption">
                 <span>
                   <FlaskConical size={14} />
-                  {workspace.tests.length} saved tests in this workspace
+                  {workspace.tests.length}{' '}
+                  {t(
+                    workspace.tests.length === 1
+                      ? 'one saved test in this workspace'
+                      : 'saved tests in this workspace'
+                  )}{' '}
                 </span>
                 <button
                   onClick={() => {
@@ -816,37 +964,43 @@ export default function App() {
                     if (!selected) setSelectedId(workspace.tests[0]?.id || '');
                   }}
                 >
-                  Open tests
-                  <ChevronRight size={14} />
+                  {' '}
+                  {t('Open tests')} <ChevronRight size={14} />
                 </button>
               </div>
             </>
           ) : (
             <>
               <div className="tests-toolbar">
+                <Button variant="secondary" disabled={busy} onClick={() => void createScenario()}>
+                  {t('Create scenario')}
+                </Button>
                 <div className="tests-summary">
-                  <strong>{workspace.tests.length}</strong> saved tests
+                  <strong>{workspace.tests.length}</strong>{' '}
+                  {t(workspace.tests.length === 1 ? 'one saved test' : 'saved tests')}{' '}
                   <span className="summary-separator" />{' '}
-                  <span className="green">{passedCount} passing</span>
-                  <span className="subtle">based on latest runs</span>
+                  <span className="green">
+                    {passedCount} {t('passing')}
+                  </span>
+                  <span className="subtle">{t('based on latest runs')}</span>
                 </div>
                 <label className="filter-input">
-                  <span className="sr-only">Filter tests</span>
+                  <span className="sr-only">{t('Filter tests')}</span>
                   <input
-                    placeholder="Filter tests…"
+                    placeholder={t('Filter tests…')}
                     value={filter}
                     onChange={(e) => setFilter(e.target.value)}
                   />
                 </label>
               </div>
               <div className="tests-grid">
-                <section className="test-list panel" aria-label="Saved tests">
+                <section className="test-list panel" aria-label={t('Saved tests')}>
                   <div className="panel-heading">
                     <div>
                       <FlaskConical size={17} />
-                      <h2>Collection</h2>
+                      <h2>{t('Collection')}</h2>
                     </div>
-                    <span className="panel-meta">Local demo</span>
+                    <span className="panel-meta">{t('Saved operations')}</span>
                   </div>
                   {workspace.tests
                     .filter((test) => test.name.toLowerCase().includes(filter.toLowerCase()))
@@ -874,130 +1028,160 @@ export default function App() {
                   {!workspace.tests.length && (
                     <div className="empty-result">
                       <FlaskConical size={28} />
-                      <h3>Your first test starts in Workbench</h3>
-                      <p>Execute an operation, then select Save as Test.</p>
+                      <h3>{t('Your first test starts in Workbench')}</h3>
+                      <p>{t('Execute an operation, then select Save as Test.')}</p>
                       <Button variant="secondary" onClick={() => setPage('workbench')}>
-                        Open workbench
+                        {' '}
+                        {t('Open workbench')}{' '}
                       </Button>
                     </div>
                   )}
                   {workspace.tests.length > 0 &&
                     !workspace.tests.some((test) =>
                       test.name.toLowerCase().includes(filter.toLowerCase())
-                    ) && <div className="no-matches">No tests match this filter.</div>}
+                    ) && <div className="no-matches">{t('No tests match this filter.')}</div>}
                   <div className="test-list-footer">
                     <Plus size={14} />
-                    <span>Create tests from a Workbench response.</span>
+                    <span>{t('Create tests from a Workbench response.')}</span>
                   </div>
                 </section>
-                <section className="test-detail panel" aria-label="Test editor">
+                <section className="test-detail panel" aria-label={t('Test editor')}>
                   {selected ? (
                     <>
                       <div className="panel-heading">
                         <div>
                           <Settings2 size={17} />
-                          <h2>Test configuration</h2>
+                          <h2>{t('Test configuration')}</h2>
                         </div>
                         <button
                           className="icon-button danger"
                           onClick={() => showModal('delete')}
-                          aria-label="Delete selected test"
+                          aria-label={t('Delete selected test')}
                         >
                           <Trash2 size={16} />
                         </button>
                       </div>
-                      <div className="test-editor-fields">
-                        <div className="test-operation">
-                          <span
-                            className={cn(
-                              'method-tag',
-                              selected.operation === 'counter.set' && 'write'
-                            )}
-                          >
-                            {selected.operation === 'counter.set' ? 'WRITE' : 'QUERY'}
-                          </span>
-                          <code>{selected.operation}</code>
-                          <span className="local-only">Local demo</span>
-                        </div>
-                        {assertionFields}
-                        <div className="assertion-hint">
-                          <ShieldCheck size={15} />
-                          Assertions evaluate the actual response from each run.
-                        </div>
-                        <div className="test-editor-actions">
-                          <Button
-                            variant="secondary"
-                            onClick={() => void runOrSave(false)}
-                            disabled={busy || !dirty}
-                          >
-                            <Check size={15} />
-                            Save changes
-                          </Button>
-                          <Button onClick={() => void runOrSave(true)} disabled={busy || !online}>
-                            {busy ? (
-                              <LoaderCircle size={15} className="spin" />
-                            ) : (
-                              <Play size={15} fill="currentColor" />
-                            )}
-                            {dirty ? 'Save & run test' : 'Run test'}
-                          </Button>
-                        </div>
-                      </div>
-                      <div className="report-section">
-                        <div className="report-heading">
-                          <h3>Latest result</h3>
-                          {latestRun && <span>{clock(latestRun.createdAt)}</span>}
-                        </div>
-                        {latestRun ? (
-                          <>
-                            <div className={cn('run-result', latestRun.status)}>
-                              <Status status={latestRun.status} />
-                              <p>{latestRun.assertion.message}</p>
+                      {selected.steps ? (
+                        <ScenarioEditor
+                          key={selected.id}
+                          test={selected}
+                          run={latestRun}
+                          onUpdated={refresh}
+                        />
+                      ) : (
+                        <>
+                          <div className="test-editor-fields">
+                            <div className="test-operation">
+                              <span
+                                className={cn(
+                                  'method-tag',
+                                  selected.operation === 'counter.set' && 'write'
+                                )}
+                              >
+                                {selected.operation === 'counter.set' ? 'WRITE' : 'QUERY'}
+                              </span>
+                              <code>{selected.operation}</code>
+                              <span className="local-only">
+                                {selected.operation.startsWith('me.')
+                                  ? t('ME testnet')
+                                  : t('Local demo')}
+                              </span>
                             </div>
-                            <div className="comparison-grid">
-                              <div>
-                                <span>
-                                  Expected
-                                  {latestRun.snapshot.assertion.operator === 'exists'
-                                    ? ' condition'
-                                    : ' value'}
-                                </span>
-                                <code>
-                                  {latestRun.snapshot.assertion.operator === 'exists'
-                                    ? 'Path exists'
-                                    : format(latestRun.snapshot.assertion.expected)}
-                                </code>
-                              </div>
-                              <div>
-                                <span>Actual value</span>
-                                <code>{format(latestRun.assertion.actual)}</code>
-                              </div>
+                            {assertionFields}
+                            <Button
+                              variant="secondary"
+                              disabled={busy}
+                              onClick={() => void createScenario(true)}
+                            >
+                              {t('Convert to scenario')}
+                            </Button>
+                            <div className="assertion-hint">
+                              <ShieldCheck size={15} />{' '}
+                              {t('Assertions evaluate the actual response from each run.')}{' '}
                             </div>
-                            <div className="run-snapshot">
-                              Recorded assertion: <code>{latestRun.snapshot.assertion.path}</code>
-                              {dirty && <span> · Run again to test your changes.</span>}
+                            <div className="test-editor-actions">
+                              <Button
+                                variant="secondary"
+                                onClick={() => void runOrSave(false)}
+                                disabled={busy || !dirty}
+                              >
+                                <Check size={15} /> {t('Save changes')}{' '}
+                              </Button>
+                              <Button
+                                onClick={() => void runOrSave(true)}
+                                disabled={busy || !online}
+                              >
+                                {busy ? (
+                                  <LoaderCircle size={15} className="spin" />
+                                ) : (
+                                  <Play size={15} fill="currentColor" />
+                                )}
+                                {dirty ? t('Save & run test') : t('Run test')}
+                              </Button>
                             </div>
-                            <details className="raw-response">
-                              <summary>Inspect execution response</summary>
-                              <JsonView value={latestRun.execution.output} />
-                            </details>
-                          </>
-                        ) : (
-                          <div className="no-run">
-                            <CircleDashed size={22} />
-                            <span>
-                              No run recorded yet.
-                              <small>Run this test to check its expectation.</small>
-                            </span>
                           </div>
-                        )}
-                      </div>
+                          <div className="report-section">
+                            <div className="report-heading">
+                              <h3>{t('Latest result')}</h3>
+                              {latestRun && <span>{clock(latestRun.createdAt)}</span>}
+                            </div>
+                            {latestRun ? (
+                              <>
+                                <div className={cn('run-result', latestRun.status)}>
+                                  <Status status={latestRun.status} />
+                                  <p>{t(latestRun.assertion.message)}</p>
+                                </div>
+                                <div className="comparison-grid">
+                                  <div>
+                                    <span>
+                                      {' '}
+                                      {t(
+                                        latestRun.snapshot.assertion.operator === 'exists'
+                                          ? 'Expected condition'
+                                          : 'Expected value'
+                                      )}
+                                    </span>
+                                    <code>
+                                      {latestRun.snapshot.assertion.operator === 'exists'
+                                        ? t('Path exists')
+                                        : format(latestRun.snapshot.assertion.expected)}
+                                    </code>
+                                  </div>
+                                  <div>
+                                    <span>{t('Actual value')}</span>
+                                    <code>{format(latestRun.assertion.actual)}</code>
+                                  </div>
+                                </div>
+                                <div className="run-snapshot">
+                                  {' '}
+                                  {t('Recorded assertion:')}{' '}
+                                  <code>{latestRun.snapshot.assertion.path}</code>
+                                  {dirty && <span> {t('· Run again to test your changes.')}</span>}
+                                </div>
+                                <details className="raw-response">
+                                  <summary>{t('Inspect execution response')}</summary>
+                                  <JsonView value={latestRun.execution.output} />
+                                </details>
+                              </>
+                            ) : (
+                              <div className="no-run">
+                                <CircleDashed size={22} />
+                                <span>
+                                  {' '}
+                                  {t('No run recorded yet.')}{' '}
+                                  <small>{t('Run this test to check its expectation.')}</small>
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </>
+                      )}
                     </>
                   ) : (
                     <div className="empty-result">
                       <FlaskConical size={30} />
-                      <h3>Select a test</h3>
-                      <p>Choose a saved test to edit its expectation and run it.</p>
+                      <h3>{t('Select a test')}</h3>
+                      <p>{t('Choose a saved test to edit its expectation and run it.')}</p>
                     </div>
                   )}
                 </section>
@@ -1005,8 +1189,21 @@ export default function App() {
               <div className="tests-tip">
                 <Zap size={16} />
                 <span>
-                  <strong>Try a regression.</strong> Set the counter to 8 in Workbench, then rerun
-                  the starter counter test. Its expected value is 7.
+                  {realMode ? (
+                    <>
+                      <strong>{t('Test a real query.')}</strong>{' '}
+                      {t(
+                        'Keep the chain ID expectation stable, or pin a block height before asserting its hash. Changing an expectation demonstrates assertion failure, not an application regression.'
+                      )}{' '}
+                    </>
+                  ) : (
+                    <>
+                      <strong>{t('Try a regression.')}</strong>{' '}
+                      {t(
+                        'Set the counter to 8 in Workbench, then rerun the starter counter test. Its expected value is 7.'
+                      )}{' '}
+                    </>
+                  )}
                 </span>
               </div>
             </>
@@ -1014,23 +1211,25 @@ export default function App() {
         </main>
         <footer className="statusbar">
           <button onClick={() => setConsoleOpen(!consoleOpen)} aria-expanded={consoleOpen}>
-            <Terminal size={14} />
-            Execution log{consoleOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+            <Terminal size={14} /> {t('Execution log')}
+            {consoleOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
           </button>
           <span className="statusbar-mode">
             <span />
-            Demo adapter<span className="statusbar-separator">·</span>Local storage
+            {realMode ? t('ME read-only adapter') : t('Demo adapter')}
+            <span className="statusbar-separator">·</span>
+            {t('Local storage')}{' '}
           </span>
           <span className="statusbar-right">
-            <ShieldCheck size={13} />
-            No live transactions<span className="statusbar-separator">·</span>v0.1.0
+            <ShieldCheck size={13} /> {t('No live transactions')}
+            <span className="statusbar-separator">·</span>v0.1.0
           </span>
         </footer>
         {consoleOpen && (
           <div className="console-panel">
             <div className="console-heading">
-              <span>Local execution log</span>
-              <button onClick={() => setConsoleOpen(false)} aria-label="Close execution log">
+              <span>{t('Local execution log')}</span>
+              <button onClick={() => setConsoleOpen(false)} aria-label={t('Close execution log')}>
                 <X size={16} />
               </button>
             </div>
@@ -1038,14 +1237,16 @@ export default function App() {
               workspace.executions.slice(0, 8).map((item) => (
                 <div className="console-line" key={item.id}>
                   <span>{clock(item.createdAt)}</span>
-                  <span className={item.status === 'success' ? 'green' : 'red'}>{item.status}</span>
+                  <span className={item.status === 'success' ? 'green' : 'red'}>
+                    {t(item.status[0].toUpperCase() + item.status.slice(1))}
+                  </span>
                   <code>{item.operation}</code>
                   <span>{item.durationMs}ms</span>
                   <span className="console-id">{item.id.slice(0, 8)}</span>
                 </div>
               ))
             ) : (
-              <p>No operations executed. Run your first request in Workbench.</p>
+              <p>{t('No operations executed. Run your first request in Workbench.')}</p>
             )}
           </div>
         )}
@@ -1055,22 +1256,24 @@ export default function App() {
         onOpenChange={(value) => {
           if (!value && !busy) setModal(null);
         }}
-        title="Save as Test"
-        description="Keep this operation and define what a successful response should contain."
+        title={t('Save as Test')}
+        description={t('Keep this operation and define what a successful response should contain.')}
       >
         <div className="dialog-fields">
           {assertionFields}
           {dialogError && (
             <p className="field-error" role="alert">
-              {dialogError}
+              {t(dialogError)}
             </p>
           )}
           <div className="dialog-actions">
             <Button variant="secondary" onClick={() => setModal(null)} disabled={busy}>
-              Cancel
+              {' '}
+              {t('Cancel')}{' '}
             </Button>
             <Button onClick={() => void saveNew()} disabled={busy}>
-              {busy ? <LoaderCircle size={15} className="spin" /> : <Plus size={15} />}Save test
+              {busy ? <LoaderCircle size={15} className="spin" /> : <Plus size={15} />}
+              {t('Save test')}{' '}
             </Button>
           </div>
         </div>
@@ -1080,91 +1283,116 @@ export default function App() {
         onOpenChange={(value) => {
           if (!value && !busy) setModal(null);
         }}
-        title="Development environment"
-        description="Phase one uses a local simulator so you can try the full testing workflow."
+        title={t('Development environment')}
+        description={t(
+          'ME queries verify the official testnet chain ID. Local demo operations remain simulated.'
+        )}
       >
         <div className="environment-details">
           <div>
-            <span>Adapter</span>
-            <code>local-counter</code>
+            <span>{t('Adapter')}</span>
+            <code>{realMode ? 'me-testnet-readonly' : 'local-counter'}</code>
           </div>
           <div>
-            <span>Network mode</span>
-            <span className="demo-badge">SIMULATED</span>
+            <span>{t('Network mode')}</span>
+            <span className="demo-badge">{realMode ? t('TESTNET') : t('SIMULATED')}</span>
           </div>
           <div>
-            <span>Connected to ME Network</span>
-            <strong>No</strong>
+            <span>{t('Last successful ME query')}</span>
+            <strong>{verifiedME ? clock(verifiedME.createdAt) : t('Not yet verified')}</strong>
           </div>
+          {realMode && (
+            <div>
+              <span>{t('Expected chain ID')}</span>
+              <code>mechain_400-1</code>
+            </div>
+          )}
+          {!realMode && (
+            <div>
+              <span>{t('Current counter value')}</span>
+              <code>{workspace.counter}</code>
+            </div>
+          )}
+          {realMode && (
+            <div>
+              <span>{t('Official RPC')}</span>
+              <code>beta-hub-26657.explorer-testnet.me</code>
+            </div>
+          )}
           <div>
-            <span>Current counter value</span>
-            <code>{workspace.counter}</code>
-          </div>
-          <div>
-            <span>Storage</span>
+            <span>{t('Storage')}</span>
             <code>.data/workspace.json</code>
           </div>
         </div>
         <p className="environment-explainer">
-          Changes persist on this machine. Resetting restores the counter to 7 without deleting
-          tests or history.
+          {realMode
+            ? t(
+                'Each query verifies the chain ID. Last successful query is historical evidence, not a live connection guarantee. No signing or balance query is enabled.'
+              )
+            : t(
+                'Changes persist on this machine. Resetting restores the counter to 7 without deleting tests or history.'
+              )}
         </p>
         {dialogError && (
           <p className="field-error" role="alert">
-            {dialogError}
+            {t(dialogError)}
           </p>
         )}
         <div className="dialog-actions">
-          <Button variant="secondary" onClick={() => void resetCounter()} disabled={busy}>
-            <RotateCcw size={15} />
-            Reset demo counter
-          </Button>
+          {!realMode && (
+            <Button variant="secondary" onClick={() => void resetCounter()} disabled={busy}>
+              <RotateCcw size={15} /> {t('Reset demo counter')}{' '}
+            </Button>
+          )}
           <Button onClick={() => setModal(null)} disabled={busy}>
-            Done
+            {' '}
+            {t('Done')}{' '}
           </Button>
         </div>
       </Dialog>
       <Dialog
         open={modal === 'guide'}
         onOpenChange={(value) => !value && setModal(null)}
-        title="Your first repeatable test"
-        description="A short walkthrough of the phase-one demo."
+        title={t('Your first repeatable test')}
+        description={t('A short walkthrough of the phase-one demo.')}
       >
         <ol className="guide-steps">
           <li>
             <span>1</span>
             <div>
-              <strong>Read the counter</strong>
-              <p>Select counter.get and run the operation. The initial demo value is 7.</p>
+              <strong>{t('Read the counter')}</strong>
+              <p>{t('Select counter.get and run the operation. The initial demo value is 7.')}</p>
             </div>
           </li>
           <li>
             <span>2</span>
             <div>
-              <strong>Save your expectation</strong>
-              <p>Select Save as Test. Keep result.value equal to 7, then save.</p>
+              <strong>{t('Save your expectation')}</strong>
+              <p>{t('Select Save as Test. Keep result.value equal to 7, then save.')}</p>
             </div>
           </li>
           <li>
             <span>3</span>
             <div>
-              <strong>Change the state</strong>
-              <p>Select counter.set, change value to 8, and run the operation.</p>
+              <strong>{t('Change the state')}</strong>
+              <p>{t('Select counter.set, change value to 8, and run the operation.')}</p>
             </div>
           </li>
           <li>
             <span>4</span>
             <div>
-              <strong>Catch the change</strong>
+              <strong>{t('Catch the change')}</strong>
               <p>
-                Open Tests and run the saved test. Compare expected 7 with actual 8. Reset the demo
-                counter to make it pass again.
+                {' '}
+                {t(
+                  'Open Tests and run the saved test. Compare expected 7 with actual 8. Reset the demo counter to make it pass again.'
+                )}{' '}
               </p>
             </div>
           </li>
         </ol>
         <div className="dialog-actions">
-          <Button onClick={() => setModal(null)}>Start in workspace</Button>
+          <Button onClick={() => setModal(null)}>{t('Start in workspace')}</Button>
         </div>
       </Dialog>
       <Dialog
@@ -1172,21 +1400,21 @@ export default function App() {
         onOpenChange={(value) => {
           if (!value && !busy) setModal(null);
         }}
-        title="Delete this test?"
-        description={`“${selected?.name || 'This test'}” will be removed. Previous execution records will be retained.`}
+        title={t('Delete this test?')}
+        description={t('Delete confirmation', { name: selected?.name || t('This test') })}
       >
         {dialogError && (
           <p className="field-error" role="alert">
-            {dialogError}
+            {t(dialogError)}
           </p>
         )}
         <div className="dialog-actions">
           <Button variant="secondary" onClick={() => setModal(null)} disabled={busy}>
-            Keep test
+            {' '}
+            {t('Keep test')}{' '}
           </Button>
           <Button variant="destructive" onClick={() => void deleteTest()} disabled={busy}>
-            <Trash2 size={15} />
-            Delete test
+            <Trash2 size={15} /> {t('Delete test')}{' '}
           </Button>
         </div>
       </Dialog>
@@ -1203,8 +1431,8 @@ export default function App() {
           ) : (
             <CheckCheck size={17} />
           )}
-          <span>{toast}</span>
-          <button onClick={() => setToast('')} aria-label="Dismiss notification">
+          <span>{t(toast)}</span>
+          <button onClick={() => setToast('')} aria-label={t('Dismiss notification')}>
             <X size={15} />
           </button>
         </div>

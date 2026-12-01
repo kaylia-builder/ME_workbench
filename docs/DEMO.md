@@ -1,5 +1,7 @@
 # Phase One Demo
 
+Historical phase-one scope below. For the current real ME read-only increment, see [ME_READONLY.md](ME_READONLY.md).
+
 This is a local, interactive prototype of ME Workbench. It is **not connected to ME Network**. Queries and writes run through a local simulator; no wallet, private key, test tokens, or live transactions are involved.
 
 ## Run locally
