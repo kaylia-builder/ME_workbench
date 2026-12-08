@@ -22,6 +22,7 @@ export function normalizeConnection(connection: NativeConnection): NativeConnect
 
 export function apiUrl(base: string, path: string): string {
   // Internal API paths must never replace the configured server or escape its prefix.
-  if (!/^\/[A-Za-z0-9/_-]*$/.test(path)) throw new Error('Invalid API path.');
+  if (!/^\/[A-Za-z0-9/_-]*(\?[A-Za-z0-9_=&%.,-]*)?$/.test(path))
+    throw new Error('Invalid API path.');
   return `${base}/api${path}`;
 }

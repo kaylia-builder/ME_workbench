@@ -1,3 +1,4 @@
+import { Activity } from './components/Activity';
 import { ContractReader } from './components/ContractReader';
 import { ScenarioEditor } from './components/ScenarioEditor';
 import { ImportTest } from './components/ImportTest';
@@ -123,7 +124,7 @@ export default function App() {
       minute: '2-digit',
       second: '2-digit',
     });
-  const [page, setPage] = useState<'workbench' | 'tests'>('workbench');
+  const [page, setPage] = useState<'workbench' | 'tests' | 'activity'>('workbench');
   const [workspace, setWorkspace] = useState(emptyState);
   const [online, setOnline] = useState(false);
   const [operation, setOperation] = useState<Operation>('me.status');
@@ -601,6 +602,18 @@ export default function App() {
             <span>{t('Tests')}</span>
             <span className="nav-count">{workspace.tests.length}</span>
           </button>
+          <button
+            className={cn('nav-item', page === 'activity' && 'active')}
+            aria-current={page === 'activity' ? 'page' : undefined}
+            onClick={() => {
+              setPage('activity');
+              setError('');
+            }}
+          >
+            <History size={18} />
+            <span>{t('Activity')}</span>
+            <span className="nav-count">{workspace.runs.length}</span>
+          </button>
         </nav>
         <div className="collection-head">
           <span className="nav-label">{t('Operations')}</span>
@@ -666,7 +679,9 @@ export default function App() {
             <Layers2 size={16} />
             <span>{t('Local workspace')}</span>
             <span className="slash">/</span>
-            <strong>{page === 'workbench' ? t('Workbench') : t('Tests')}</strong>
+            <strong>
+              {page === 'workbench' ? t('Workbench') : page === 'activity' ? t('Activity') : t('Tests')}
+            </strong>
           </div>
           <div className="top-actions">
             <label className="language-control">
@@ -703,7 +718,11 @@ export default function App() {
               <div className="eyebrow">{t('BUILD · INSPECT · VERIFY')}</div>
               <div className="title-row">
                 <h1>
-                  {page === 'workbench' ? t(guided ? 'Your first check' : 'Workbench') : t('Tests')}
+                  {page === 'workbench'
+                    ? t(guided ? 'Your first check' : 'Workbench')
+                    : page === 'activity'
+                      ? t('Activity')
+                      : t('Tests')}
                 </h1>
                 <span className="phase-tag">{t('Preview')}</span>
               </div>
@@ -714,15 +733,20 @@ export default function App() {
                         ? 'Verify a network response, save your expectation, and check it again.'
                         : 'A working request is the beginning of a reliable test.'
                     )
-                  : t('Your expectations, saved. Run them again whenever things change.')}
+                  : page === 'activity'
+                    ? t('Review saved runs and their step results.')
+                    : t('Your expectations, saved. Run them again whenever things change.')}
               </p>
             </div>
-            <Button variant="secondary" onClick={() => showModal('environment')}>
-              <Database size={15} />
-              <span>{environmentName}</span>
-              <ChevronDown size={14} />
-            </Button>
+            {page !== 'activity' && (
+              <Button variant="secondary" onClick={() => showModal('environment')}>
+                <Database size={15} />
+                <span>{environmentName}</span>
+                <ChevronDown size={14} />
+              </Button>
+            )}
           </div>
+          {page !== 'activity' && (
           <div className="demo-notice">
             <ShieldCheck size={17} />
             <span>
@@ -748,6 +772,7 @@ export default function App() {
             </span>
             <span className="demo-badge">{realMode ? t('TESTNET') : t('SIMULATED')}</span>
           </div>
+          )}
           {error && (
             <div className="error-banner" role="alert">
               <CircleX size={17} />
@@ -1126,6 +1151,8 @@ export default function App() {
                 </>
               )}
             </>
+          ) : page === 'activity' ? (
+            <Activity online={online} />
           ) : (
             <>
               <div className="tests-toolbar">

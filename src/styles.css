@@ -2558,6 +2558,13 @@ h1 {
   .nav-item kbd {
     margin-left: auto;
   }
+  .nav-item .nav-count {
+    display: none;
+  }
+  .nav-item {
+    padding: 0 8px;
+    gap: 8px;
+  }
   .main-shell {
     margin-left: 0;
   }
@@ -3184,5 +3191,113 @@ h1 {
   }
   .scenario-actions > .btn {
     flex: 1;
+  }
+}
+
+/* Run history */
+.activity-panel,
+.run-report {
+  padding: 24px;
+}
+.activity-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.activity-head h2 {
+  margin: 0 0 6px;
+}
+.activity-head .scenario-help {
+  margin: 0;
+}
+.activity-empty {
+  padding: 32px 0;
+  border-top: 1px solid var(--border);
+}
+.activity-empty p {
+  margin: 0 0 6px;
+}
+.activity-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+}
+.activity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 14px 6px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.activity-row:hover {
+  background: #191919;
+}
+.activity-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.activity-row-main strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.activity-meta {
+  font-size: 11px;
+  color: #8e8e8e;
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #9a9a9a;
+  font-size: 11px;
+  cursor: pointer;
+}
+.back-link:hover {
+  color: #d7d7d7;
+}
+.run-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.run-detail-head h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.run-detail-head .scenario-help {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .activity-panel,
+  .run-report {
+    padding: 16px;
+  }
+  .activity-head,
+  .run-detail-head {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .activity-row {
+    align-items: flex-start;
   }
 }

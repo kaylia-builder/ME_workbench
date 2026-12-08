@@ -16,6 +16,8 @@ ME_workbench 项目工作区。
 
 测试页现支持多步骤场景：添加/调整步骤、引用前一步响应、顺序运行、失败后跳过和步骤报告。旧单操作测试继续可用。[场景操作说明](docs/SCENARIOS.md)
 
+新增 **Activity 页面**：按时间查看运行历史、步骤结果与交易详情（hash / block / gas），可从列表打开单次运行报告。
+
 现已适配手机：操作选择、查询、保存测试、重跑和报告阅读，支持五种语言。测试列表与详情在手机上分开显示。[手机使用说明与英文测试清单](docs/MOBILE.md)。当前仍为本地预览，尚未提供公网测试链接。
 
 新增 **iOS / Android App 基础工程**：共用现有 React 界面，通过 HTTPS 和访问令牌连接私有工作台服务器，支持原生复制与测试 JSON 分享。运行 `npm run mobile:ios` / `npm run mobile:android` 打开对应工程；完整构建步骤、当前验证范围和待完成事项见 [Native app guide (English)](docs/NATIVE_APPS.md)。目前还未部署公网后端，手机端完整使用流程和上架尚未完成。

@@ -359,6 +359,16 @@ Close dialog|关闭对话框|Fechar diálogo|Cerrar diálogo|Dialog schließen
 Assertion passed.|断言通过。|Asserção aprovada.|Aserción aprobada.|Prüfung bestanden.
 Both the actual and expected values must be integers.|实际值和预期值都必须是整数。|Os valores real e esperado devem ser inteiros.|El valor real y el esperado deben ser enteros.|Istwert und Sollwert müssen ganze Zahlen sein.
 The actual value is less than the expected value.|实际值小于预期值。|O valor real é menor que o esperado.|El valor real es menor que el esperado.|Der Istwert ist kleiner als der Sollwert.
+Activity|活动|Atividade|Actividad|Aktivität
+Run history|运行历史|Histórico de execuções|Historial de ejecuciones|Ausführungsverlauf
+Review saved runs and their step results.|查看已保存的运行记录与步骤结果。|Reveja execuções guardadas e os respetivos passos.|Revisa las ejecuciones guardadas y sus pasos.|Gespeicherte Läufe und ihre Schritte prüfen.
+No saved runs yet.|还没有运行记录。|Ainda não há execuções.|Aún no hay ejecuciones.|Noch keine Läufe.
+Run a test or scenario to see it here.|运行一个测试或场景后会显示在这里。|Execute um teste ou cenário para aparecer aqui.|Ejecuta una prueba o escenario para verlo aquí.|Test oder Szenario ausführen, um es hier zu sehen.
+Back to history|返回历史|Voltar ao histórico|Volver al historial|Zurück zum Verlauf
+Duration|耗时|Duração|Duración|Dauer
+Refresh|刷新|Atualizar|Actualizar|Aktualisieren
+Loading…|加载中…|A carregar…|Cargando…|Wird geladen…
+Run report|运行报告|Relatório da execução|Informe de ejecución|Ausführungsbericht
 Request failed.|请求失败。|O pedido falhou.|La solicitud falló.|Anfrage fehlgeschlagen.
 The local API is unavailable. Start both services with npm run dev.|本地 API 不可用，请用 npm run dev 启动两个服务。|A API local está indisponível. Inicie ambos os serviços com npm run dev.|La API local no está disponible. Inicia ambos servicios con npm run dev.|Lokale API nicht verfügbar. Beide Dienste mit npm run dev starten.
 Completed at {time}|完成于 {time}|Concluído às {time}|Completado a las {time}|Abgeschlossen um {time}

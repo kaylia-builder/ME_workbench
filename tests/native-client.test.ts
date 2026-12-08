@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { normalizeConnection, normalizeServerUrl } from '../src/api/connection';
+import { apiUrl, normalizeConnection, normalizeServerUrl } from '../src/api/connection';
 
 const device = vi.hoisted(() => ({
   native: true,
@@ -72,6 +72,11 @@ describe('mobile workspace transport', () => {
         disableRedirects: true,
       })
     );
+    expect(apiUrl('https://workspace.example', '/runs?limit=50&testId=abc')).toBe(
+      'https://workspace.example/api/runs?limit=50&testId=abc'
+    );
+    for (const bad of ['/runs?x=#', '/runs?x=1:2', '/../secret', '//evil.example'])
+      expect(() => apiUrl('https://workspace.example', bad)).toThrow('Invalid API path');
     await expect(api('//elsewhere.example')).rejects.toThrow('Invalid API path');
     await expect(api('/../secret')).rejects.toThrow('Invalid API path');
     device.request.mockResolvedValue({ status: 401 });

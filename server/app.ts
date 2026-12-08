@@ -346,6 +346,30 @@ export function createApp(
     });
     return run;
   });
+  app.get<{
+    Querystring: { testId?: string; limit?: string; offset?: string };
+  }>('/api/runs', async (request, reply) => {
+    const limit = request.query.limit === undefined ? 20 : Number(request.query.limit);
+    const offset = request.query.offset === undefined ? 0 : Number(request.query.offset);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50)
+      return reply.code(400).send({ error: 'limit must be between 1 and 50.' });
+    if (!Number.isInteger(offset) || offset < 0 || offset > 10000)
+      return reply.code(400).send({ error: 'offset must be between 0 and 10000.' });
+    const { runs } = await store.read();
+    const filtered = request.query.testId
+      ? runs.filter((run) => run.testId === request.query.testId)
+      : runs;
+    return {
+      runs: filtered.slice(offset, offset + limit),
+      total: filtered.length,
+      limit,
+      offset,
+    };
+  });
+  app.get<{ Params: { id: string } }>('/api/runs/:id', async (request, reply) => {
+    const run = (await store.read()).runs.find((item) => item.id === request.params.id);
+    return run ?? reply.code(404).send({ error: 'Run not found.' });
+  });
   app.post('/api/reset', async () =>
     store.update((state) => {
       state.counter = 7;

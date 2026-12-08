@@ -79,6 +79,38 @@ describe('local API and persistence', () => {
       'The actual value is less than the expected value.'
     );
   });
+  it('lists runs with filtering, pagination and a single-run lookup', async () => {
+    const saved = await app.inject({
+      method: 'POST',
+      url: '/api/tests',
+      payload: {
+        name: 'Run history check',
+        operation: 'counter.get',
+        input: {},
+        assertion: { path: 'result.value', operator: 'equals', expected: 7 },
+      },
+    });
+    const id = saved.json().id;
+    await app.inject({ method: 'POST', url: `/api/tests/${id}/run` });
+    await app.inject({ method: 'POST', url: `/api/tests/${id}/run` });
+    const list = (await app.inject({ url: '/api/runs' })).json();
+    expect(list.total).toBe(2);
+    expect(list.runs).toHaveLength(2);
+    expect(list.runs[0].testId).toBe(id);
+    expect(list.runs[0].snapshot.name).toBe('Run history check');
+    const page = (await app.inject({ url: '/api/runs?limit=1&offset=1' })).json();
+    expect(page.runs).toHaveLength(1);
+    expect(page.total).toBe(2);
+    const filtered = (await app.inject({ url: `/api/runs?testId=${id}` })).json();
+    expect(filtered.total).toBe(2);
+    expect((await app.inject({ url: '/api/runs?testId=missing' })).json().total).toBe(0);
+    expect((await app.inject({ url: '/api/runs?limit=0' })).statusCode).toBe(400);
+    expect((await app.inject({ url: '/api/runs?offset=-1' })).statusCode).toBe(400);
+    const detail = (await app.inject({ url: `/api/runs/${list.runs[0].id}` })).json();
+    expect(detail.id).toBe(list.runs[0].id);
+    expect(detail.assertion.passed).toBe(true);
+    expect((await app.inject({ url: '/api/runs/missing' })).statusCode).toBe(404);
+  });
   it('records execution errors separately from assertion failures', async () => {
     const saved = await app.inject({
       method: 'POST',
