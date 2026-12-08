@@ -146,7 +146,7 @@ writes).
 
 ## Verification
 
-- `npm test`: 10 files, 44 tests pass, including 6 new write tests
+- `npm test`: 11 files, 47 tests pass, including 6 new write tests
   (confirmation gate, mutability and argument validation, signing/broadcast,
   wrong chain, revert, pending-on-lookup-failure, public signer endpoint, no key
   in input).

@@ -116,6 +116,19 @@ function Status({ status }: { status?: string }) {
 }
 const emptyState: WorkspaceState = { counter: 7, tests: [], executions: [], runs: [] };
 
+type Page = 'workbench' | 'tests' | 'activity';
+type Route = { page: Page; runId?: string };
+
+function parseRoute(): Route {
+  if (typeof window === 'undefined') return { page: 'workbench' };
+  const raw = window.location.hash.replace(/^#\/?/, '');
+  const [head, tail] = raw.split('/');
+  if (head === 'tests') return { page: 'tests' };
+  if (head === 'activity') return { page: 'activity', ...(tail ? { runId: tail } : {}) };
+  if (head === 'runs' && tail) return { page: 'activity', runId: tail };
+  return { page: 'workbench' };
+}
+
 export default function App() {
   const { t, locale, setLocale } = useI18n();
   const clock = (value: string) =>
@@ -124,7 +137,30 @@ export default function App() {
       minute: '2-digit',
       second: '2-digit',
     });
-  const [page, setPage] = useState<'workbench' | 'tests' | 'activity'>('workbench');
+  const [route, setRoute] = useState<Route>(() => parseRoute());
+  const page = route.page;
+  const navigate = useCallback((next: Route) => {
+    const hash =
+      next.page === 'workbench'
+        ? '#/workbench'
+        : next.page === 'tests'
+          ? '#/tests'
+          : next.runId
+            ? `#/runs/${next.runId}`
+            : '#/activity';
+    if (window.location.hash !== hash) window.location.hash = hash;
+    setRoute(next);
+  }, []);
+  const setPage = useCallback((next: Page) => navigate({ page: next }), [navigate]);
+  useEffect(() => {
+    const sync = () => setRoute(parseRoute());
+    window.addEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+    return () => {
+      window.removeEventListener('hashchange', sync);
+      window.removeEventListener('popstate', sync);
+    };
+  }, []);
   const [workspace, setWorkspace] = useState(emptyState);
   const [online, setOnline] = useState(false);
   const [operation, setOperation] = useState<Operation>('me.status');
@@ -552,7 +588,17 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <a className="skip-link" href="#main">
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(event) => {
+          // Keep the route hash intact; only move focus and scroll.
+          event.preventDefault();
+          const main = document.getElementById('main');
+          main?.focus();
+          main?.scrollIntoView({ block: 'start' });
+        }}
+      >
         {' '}
         {t('Skip to workspace')}{' '}
       </a>
@@ -681,7 +727,13 @@ export default function App() {
             <span>{t('Local workspace')}</span>
             <span className="slash">/</span>
             <strong>
-              {page === 'workbench' ? t('Workbench') : page === 'activity' ? t('Activity') : t('Tests')}
+              {page === 'workbench'
+                ? t('Workbench')
+                : page === 'activity'
+                  ? route.runId
+                    ? t('Run report')
+                    : t('Activity')
+                  : t('Tests')}
             </strong>
           </div>
           <div className="top-actions">
@@ -712,6 +764,7 @@ export default function App() {
         </header>
         <main
           id="main"
+          tabIndex={-1}
           className={cn('main-content', page === 'workbench' && guided && 'guided-content')}
         >
           <div className="page-heading">
@@ -722,7 +775,9 @@ export default function App() {
                   {page === 'workbench'
                     ? t(guided ? 'Your first check' : 'Workbench')
                     : page === 'activity'
-                      ? t('Activity')
+                      ? route.runId
+                        ? t('Run report')
+                        : t('Activity')
                       : t('Tests')}
                 </h1>
                 <span className="phase-tag">{t('Preview')}</span>
@@ -735,7 +790,9 @@ export default function App() {
                         : 'A working request is the beginning of a reliable test.'
                     )
                   : page === 'activity'
-                    ? t('Review saved runs and their step results.')
+                    ? route.runId
+                      ? t('Review the steps, assertions and transactions from this run.')
+                      : t('Review saved runs and their step results.')
                     : t('Your expectations, saved. Run them again whenever things change.')}
               </p>
             </div>
@@ -1161,7 +1218,13 @@ export default function App() {
               )}
             </>
           ) : page === 'activity' ? (
-            <Activity online={online} />
+            <Activity
+              online={online}
+              tests={workspace.tests.map((test) => ({ id: test.id, name: test.name }))}
+              initialRunId={route.runId}
+              onOpenRun={(id) => navigate({ page: 'activity', runId: id })}
+              onBack={() => navigate({ page: 'activity' })}
+            />
           ) : (
             <>
               <div className="tests-toolbar">

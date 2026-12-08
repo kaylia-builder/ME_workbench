@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 import type { Execution, TestRun } from '../../shared/types';
+import { compareRuns, type RunComparison } from '../lib/compare';
 import { api } from '../api/client';
 import { useI18n } from '../i18n';
 import { Button } from './ui/button';
 
+const PAGE = 20;
 const label = (status: string) => status[0].toUpperCase() + status.slice(1);
 
 function Transaction({ transaction }: { transaction: Record<string, unknown> }) {
@@ -38,38 +40,83 @@ function executionTransaction(execution?: Execution) {
   return value && typeof value === 'object' ? (value as Record<string, unknown>) : null;
 }
 
-export function Activity({ online }: { online: boolean }) {
+const show = (value: unknown) => JSON.stringify(value) ?? '—';
+
+export function Activity({
+  online,
+  tests,
+  initialRunId,
+  onOpenRun,
+  onBack,
+}: {
+  online: boolean;
+  tests: { id: string; name: string }[];
+  initialRunId?: string;
+  onOpenRun: (id: string) => void;
+  onBack: () => void;
+}) {
   const { t, locale } = useI18n();
   const [runs, setRuns] = useState<TestRun[] | null>(null);
   const [total, setTotal] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const [filter, setFilter] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [selected, setSelected] = useState('');
+  const [more, setMore] = useState(false);
+  const [direct, setDirect] = useState<TestRun | null>(null);
+  const [known, setKnown] = useState<Record<string, string>>({});
 
-  async function load() {
+  async function load(nextOffset = 0, append = false, testId = filter) {
     if (!online) {
       setError('The workspace API is disconnected. Reconnect before checking the network.');
       return;
     }
-    setBusy(true);
+    if (append) setMore(true);
+    else setBusy(true);
     setError('');
     try {
-      const data = await api<{ runs: TestRun[]; total: number }>('/runs?limit=50');
-      setRuns(data.runs);
+      const query = new URLSearchParams({ limit: String(PAGE), offset: String(nextOffset) });
+      if (testId) query.set('testId', testId);
+      const data = await api<{ runs: TestRun[]; total: number }>(`/runs?${query.toString()}`);
+      setRuns((current) => (append ? [...(current ?? []), ...data.runs] : data.runs));
+      setKnown((current) => ({
+        ...current,
+        ...Object.fromEntries(data.runs.map((run) => [run.testId, run.snapshot.name])),
+      }));
+      setOffset(nextOffset);
       setTotal(data.total);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
+      setMore(false);
     }
   }
+
   useEffect(() => {
-    void load();
+    void load(0, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [online]);
 
-  const run = runs?.find((item) => item.id === selected);
-  if (run) return <RunReport run={run} onBack={() => setSelected('')} />;
+  useEffect(() => {
+    if (!initialRunId) {
+      setDirect(null);
+      return;
+    }
+    if (runs?.some((run) => run.id === initialRunId)) {
+      setDirect(null);
+      return;
+    }
+    void api<TestRun>(`/runs/${initialRunId}`)
+      .then(setDirect)
+      .catch((e) => setError((e as Error).message));
+  }, [initialRunId, runs]);
+
+  const options = new Map<string, string>(Object.entries(known));
+  for (const test of tests) options.set(test.id, test.name);
+
+  const run = initialRunId ? (runs?.find((item) => item.id === initialRunId) ?? direct) : null;
+  if (run) return <RunReport run={run} runs={runs ?? []} onBack={onBack} />;
 
   return (
     <section className="panel activity-panel" aria-label={t('Run history')}>
@@ -78,9 +125,29 @@ export function Activity({ online }: { online: boolean }) {
           <h2>{t('Run history')}</h2>
           <p className="scenario-help">{t('Review saved runs and their step results.')}</p>
         </div>
-        <Button variant="secondary" onClick={() => void load()} disabled={busy}>
-          <RefreshCw size={15} className={busy ? 'spin' : undefined} /> {t('Refresh')}
-        </Button>
+        <div className="activity-actions">
+          <label className="field activity-filter">
+            {t('Filter by test')}
+            <select
+              value={filter}
+              onChange={(event) => {
+                const next = event.target.value;
+                setFilter(next);
+                void load(0, false, next);
+              }}
+            >
+              <option value="">{t('All runs')}</option>
+              {[...options].map(([id, name]) => (
+                <option value={id} key={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button variant="secondary" onClick={() => void load(0, false)} disabled={busy}>
+            <RefreshCw size={15} className={busy ? 'spin' : undefined} /> {t('Refresh')}
+          </Button>
+        </div>
       </div>
       {error && (
         <p className="field-error" role="alert">
@@ -95,47 +162,79 @@ export function Activity({ online }: { online: boolean }) {
         </div>
       )}
       {runs && runs.length > 0 && (
-        <div className="activity-list">
-          {runs.map((item) => {
-            const duration = item.steps
-              ? item.steps.reduce((sum, step) => sum + (step.execution?.durationMs ?? 0), 0)
-              : item.execution.durationMs;
-            return (
-              <button
-                className="activity-row"
-                key={item.id}
-                onClick={() => setSelected(item.id)}
-              >
-                <span className="activity-row-main">
-                  <strong>{item.snapshot.name}</strong>
-                  <span className="activity-meta">
-                    {new Date(item.createdAt).toLocaleString(locale)} ·{' '}
-                    {item.steps
-                      ? `${item.steps.length} ${t('Steps')}`
-                      : item.execution.operation}{' '}
-                    · {duration} ms
+        <>
+          <div className="activity-list">
+            {runs.map((item) => {
+              const duration = item.steps
+                ? item.steps.reduce((sum, step) => sum + (step.execution?.durationMs ?? 0), 0)
+                : item.execution.durationMs;
+              return (
+                <button className="activity-row" key={item.id} onClick={() => onOpenRun(item.id)}>
+                  <span className="activity-row-main">
+                    <strong>{item.snapshot.name}</strong>
+                    <span className="activity-meta">
+                      {new Date(item.createdAt).toLocaleString(locale)} ·{' '}
+                      {item.steps
+                        ? `${item.steps.length} ${t('Steps')}`
+                        : item.execution.operation}{' '}
+                      · {duration} ms
+                    </span>
                   </span>
-                </span>
-                <span className={`status ${item.status}`}>{t(label(item.status))}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {runs && total > runs.length && (
-        <p className="scenario-help">
-          {runs.length} / {total}
-        </p>
+                  <span className={`status ${item.status}`}>{t(label(item.status))}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="activity-footer">
+            <span className="scenario-help">
+              {runs.length} / {total}
+            </span>
+            {runs.length < total && (
+              <Button
+                variant="secondary"
+                onClick={() => void load(offset + PAGE, true)}
+                disabled={more}
+              >
+                {more ? t('Loading…') : t('Load more')}
+              </Button>
+            )}
+          </div>
+        </>
       )}
     </section>
   );
 }
 
-function RunReport({ run, onBack }: { run: TestRun; onBack: () => void }) {
+function RunReport({
+  run,
+  runs,
+  onBack,
+}: {
+  run: TestRun;
+  runs: TestRun[];
+  onBack: () => void;
+}) {
   const { t, locale } = useI18n();
+  const [all, setAll] = useState<TestRun[] | null>(null);
+  useEffect(() => {
+    setAll(null);
+    void api<{ runs: TestRun[] }>(`/runs?testId=${encodeURIComponent(run.testId)}&limit=50`)
+      .then((data) => setAll(data.runs))
+      .catch(() => undefined);
+  }, [run.testId]);
+  const pool = all ?? runs;
+  const candidates = pool.filter((item) => item.testId === run.testId && item.id !== run.id);
+  const [baselineId, setBaselineId] = useState(candidates[0]?.id ?? '');
+  useEffect(() => {
+    if (!candidates.some((item) => item.id === baselineId)) setBaselineId(candidates[0]?.id ?? '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run.id, all, runs]);
+  const baseline = candidates.find((item) => item.id === baselineId);
+  const comparison = baseline ? compareRuns(baseline, run) : null;
   const duration = run.steps
     ? run.steps.reduce((sum, step) => sum + (step.execution?.durationMs ?? 0), 0)
     : run.execution.durationMs;
+
   return (
     <section className="panel run-report" aria-label={t('Run report')}>
       <button className="back-link" onClick={onBack}>
@@ -253,6 +352,83 @@ function RunReport({ run, onBack }: { run: TestRun; onBack: () => void }) {
           </details>
         </div>
       )}
+
+      <section className="comparison-section" aria-label={t('Compare with')}>
+        <div className="comparison-section-head">
+          <div>
+            <h3>{t('Compare with')}</h3>
+            <p className="scenario-help">
+              {t(
+                'Volatile fields ignored: timestamps, durations, block height, block hash, transaction hash, nonce and gas used.'
+              )}
+            </p>
+          </div>
+          {candidates.length > 0 && (
+            <label className="field activity-filter">
+              {t('Baseline')}
+              <select value={baselineId} onChange={(event) => setBaselineId(event.target.value)}>
+                {candidates.map((item) => (
+                  <option value={item.id} key={item.id}>
+                    {new Date(item.createdAt).toLocaleString(locale)} · {t(label(item.status))}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+        {!comparison && (
+          <p className="scenario-help">{t('No earlier run to compare with yet.')}</p>
+        )}
+        {comparison && <ComparisonTable comparison={comparison} />}
+      </section>
     </section>
+  );
+}
+
+function ComparisonTable({ comparison }: { comparison: RunComparison }) {
+  const { t } = useI18n();
+  if (!comparison.changed) {
+    return (
+      <p className="comparison-same">
+        <span className="status passed">{t('Passed')}</span>{' '}
+        {t('No differences after ignoring volatile fields.')}
+      </p>
+    );
+  }
+  return (
+    <div className="compare-table">
+      <div className="compare-row compare-head">
+        <span>{t('Step')}</span>
+        <span>{t('Baseline')}</span>
+        <span>{t('Current')}</span>
+        <span>{t('Difference')}</span>
+      </div>
+      {comparison.rows.map((row) => (
+        <div className={`compare-row ${row.changed ? 'changed' : ''}`} key={row.key}>
+          <span className="compare-step">
+            <strong>{row.key}</strong>
+            <small>{row.operation}</small>
+          </span>
+          <span>
+            <span className={`status ${row.baselineStatus}`}>
+              {t(label(row.baselineStatus))}
+            </span>{' '}
+            <code>{show(row.baselineActual)}</code>
+          </span>
+          <span>
+            <span className={`status ${row.currentStatus}`}>{t(label(row.currentStatus))}</span>{' '}
+            <code>{show(row.currentActual)}</code>
+          </span>
+          <span className="compare-change">
+            {row.changed ? t('Changed') : t('Same')}
+            {row.reasons.includes('expected') && (
+              <small>
+                {t('Expected value')}: {show(row.baselineExpected)} → {show(row.currentExpected)}
+              </small>
+            )}
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }

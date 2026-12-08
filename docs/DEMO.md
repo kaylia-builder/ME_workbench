@@ -60,4 +60,4 @@ Implemented since this note:
 - Five interface languages, mobile layout and the Capacitor preview shell.
 - Local persistence for tests, runs, executions and the demo counter.
 
-Still outside this increment: a browser wallet, balance display, a deployment UI, two-run comparison, URL routing, public hosting and CI on push. Run history and per-run reports are available in the new Activity view. The EVM RPC is plain HTTP and is called by the server, not the browser.
+Still outside this increment: a browser wallet, balance display, a deployment UI, public hosting and CI on push. Two-run comparison and hash routing are now available. Run history and per-run reports are available in the new Activity view. The EVM RPC is plain HTTP and is called by the server, not the browser.

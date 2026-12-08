@@ -3301,3 +3301,124 @@ h1 {
     align-items: flex-start;
   }
 }
+
+/* Run comparison and filters */
+.activity-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.activity-filter {
+  min-width: 190px;
+}
+.activity-filter select {
+  min-width: 190px;
+}
+.activity-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+}
+.comparison-section {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.comparison-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.comparison-section-head h3 {
+  margin: 0 0 4px;
+}
+.comparison-section-head .scenario-help {
+  margin: 0;
+  max-width: 720px;
+}
+.comparison-same {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.compare-table {
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.compare-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.compare-row:last-child {
+  border-bottom: 0;
+}
+.compare-head {
+  background: #191919;
+  color: #8e8e8e;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.compare-row.changed {
+  background: #201a17;
+}
+.compare-step {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.compare-step small {
+  color: #8e8e8e;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.compare-row code {
+  color: #d5e2bd;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.compare-change {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+}
+.compare-change small {
+  color: #b0a07a;
+  font-size: 10px;
+}
+@media (max-width: 760px) {
+  .activity-actions {
+    width: 100%;
+  }
+  .activity-filter,
+  .activity-filter select {
+    min-width: 0;
+    width: 100%;
+  }
+  .compare-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .compare-head {
+    display: none;
+  }
+  .compare-change {
+    grid-column: 1 / -1;
+  }
+  .comparison-section-head {
+    flex-direction: column;
+  }
+}

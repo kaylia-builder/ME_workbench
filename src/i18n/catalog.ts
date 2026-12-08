@@ -369,6 +369,20 @@ Duration|耗时|Duração|Duración|Dauer
 Refresh|刷新|Atualizar|Actualizar|Aktualisieren
 Loading…|加载中…|A carregar…|Cargando…|Wird geladen…
 Run report|运行报告|Relatório da execução|Informe de ejecución|Ausführungsbericht
+Review the steps, assertions and transactions from this run.|查看本次运行的步骤、断言和交易。|Reveja os passos, asserções e transações desta execução.|Revisa los pasos, aserciones y transacciones de esta ejecución.|Schritte, Prüfungen und Transaktionen dieses Laufs prüfen.
+Filter by test|按测试筛选|Filtrar por teste|Filtrar por prueba|Nach Test filtern
+All runs|全部运行|Todas as execuções|Todas las ejecuciones|Alle Läufe
+Load more|加载更多|Carregar mais|Cargar más|Mehr laden
+Compare with|对比基线|Comparar com|Comparar con|Vergleichen mit
+Baseline|基线|Base|Base|Basis
+Current|当前|Atual|Actual|Aktuell
+Difference|差异|Diferença|Diferencia|Unterschied
+Changed|有变化|Alterado|Cambiado|Geändert
+Same|相同|Igual|Igual|Gleich
+Missing|缺失|Ausente|Falta|Fehlt
+No earlier run to compare with yet.|还没有可对比的上一轮运行。|Ainda não há execução anterior para comparar.|Aún no hay ejecución anterior para comparar.|Noch kein früherer Lauf zum Vergleichen.
+No differences after ignoring volatile fields.|忽略波动字段后没有差异。|Sem diferenças após ignorar campos voláteis.|Sin diferencias tras ignorar campos volátiles.|Keine Unterschiede nach Ausblenden flüchtiger Felder.
+Volatile fields ignored: timestamps, durations, block height, block hash, transaction hash, nonce and gas used.|已忽略波动字段：时间戳、耗时、区块高度、区块哈希、交易哈希、nonce 和 Gas。|Campos voláteis ignorados: datas, durações, altura/hash do bloco, hash da transação, nonce e gas.|Campos volátiles ignorados: fechas, duraciones, altura/hash de bloque, hash de transacción, nonce y gas.|Flüchtige Felder ignoriert: Zeitstempel, Dauer, Blockhöhe/-hash, Transaktionshash, Nonce und Gas.
 Request failed.|请求失败。|O pedido falhou.|La solicitud falló.|Anfrage fehlgeschlagen.
 The local API is unavailable. Start both services with npm run dev.|本地 API 不可用，请用 npm run dev 启动两个服务。|A API local está indisponível. Inicie ambos os serviços com npm run dev.|La API local no está disponible. Inicia ambos servicios con npm run dev.|Lokale API nicht verfügbar. Beide Dienste mit npm run dev starten.
 Completed at {time}|完成于 {time}|Concluído às {time}|Completado a las {time}|Abgeschlossen um {time}
