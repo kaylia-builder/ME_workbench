@@ -197,6 +197,7 @@ Response path|响应路径|Caminho da resposta|Ruta de respuesta|Antwortpfad
 Condition|条件|Condição|Condición|Bedingung
 Equals|等于|Igual a|Igual a|Ist gleich
 Exists|存在|Existe|Existe|Existiert
+Greater than or equal|大于等于|Maior ou igual a|Mayor o igual que|Größer oder gleich
 Expected value|预期值|Valor esperado|Valor esperado|Sollwert
 Valid JSON, e.g. 7 or "me-demo"|有效 JSON，例如 7 或 "me-demo"|JSON válido, por exemplo 7 ou "me-demo"|JSON válido, por ejemplo 7 o "me-demo"|Gültiges JSON, z. B. 7 oder "me-demo"
 Skip to workspace|跳到工作区|Ir para o espaço de trabalho|Ir al espacio de trabajo|Zum Arbeitsbereich springen
@@ -356,6 +357,8 @@ Delete test|删除测试|Eliminar teste|Eliminar prueba|Test löschen
 Dismiss notification|关闭通知|Fechar notificação|Cerrar notificación|Benachrichtigung schließen
 Close dialog|关闭对话框|Fechar diálogo|Cerrar diálogo|Dialog schließen
 Assertion passed.|断言通过。|Asserção aprovada.|Aserción aprobada.|Prüfung bestanden.
+Both the actual and expected values must be integers.|实际值和预期值都必须是整数。|Os valores real e esperado devem ser inteiros.|El valor real y el esperado deben ser enteros.|Istwert und Sollwert müssen ganze Zahlen sein.
+The actual value is less than the expected value.|实际值小于预期值。|O valor real é menor que o esperado.|El valor real es menor que el esperado.|Der Istwert ist kleiner als der Sollwert.
 Request failed.|请求失败。|O pedido falhou.|La solicitud falló.|Anfrage fehlgeschlagen.
 The local API is unavailable. Start both services with npm run dev.|本地 API 不可用，请用 npm run dev 启动两个服务。|A API local está indisponível. Inicie ambos os serviços com npm run dev.|La API local no está disponible. Inicia ambos servicios con npm run dev.|Lokale API nicht verfügbar. Beide Dienste mit npm run dev starten.
 Completed at {time}|完成于 {time}|Concluído às {time}|Completado a las {time}|Abgeschlossen um {time}

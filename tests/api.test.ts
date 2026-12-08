@@ -52,6 +52,33 @@ describe('local API and persistence', () => {
     expect(state.runs).toHaveLength(2);
     expect(state.runs[0].snapshot.assertion.expected).toBe(7);
   });
+  it('accepts a greater-than-or-equal assertion and evaluates it on each run', async () => {
+    const saved = await app.inject({
+      method: 'POST',
+      url: '/api/tests',
+      payload: {
+        name: 'Counter is at least five',
+        operation: 'counter.get',
+        input: {},
+        assertion: { path: 'result.value', operator: 'gte', expected: '5' },
+      },
+    });
+    expect(saved.statusCode).toBe(201);
+    const id = saved.json().id;
+    const passed = await app.inject({ method: 'POST', url: `/api/tests/${id}/run` });
+    expect(passed.json<TestRun>().status).toBe('passed');
+    expect(passed.json<TestRun>().assertion.actual).toBe(7);
+    await app.inject({
+      method: 'POST',
+      url: '/api/execute',
+      payload: { operation: 'counter.set', input: { value: 3 } },
+    });
+    const failed = await app.inject({ method: 'POST', url: `/api/tests/${id}/run` });
+    expect(failed.json<TestRun>().status).toBe('failed');
+    expect(failed.json<TestRun>().assertion.message).toBe(
+      'The actual value is less than the expected value.'
+    );
+  });
   it('records execution errors separately from assertion failures', async () => {
     const saved = await app.inject({
       method: 'POST',

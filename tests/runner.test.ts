@@ -33,6 +33,38 @@ describe('assertions', () => {
       ).passed
     ).toBe(true);
   });
+  it('compares exact integers with greater-than-or-equal', () => {
+    const check = (actual: unknown, expected: unknown) =>
+      evaluateAssertion(
+        { result: { value: actual } },
+        { path: 'result.value', operator: 'gte', expected }
+      );
+    expect(check(10, 9).passed).toBe(true);
+    expect(check(9, 9).passed).toBe(true);
+    expect(check(8, 9).passed).toBe(false);
+    expect(check('900719925474099312345', '900719925474099312344').passed).toBe(true);
+    expect(check('900719925474099312345', '900719925474099312346').passed).toBe(false);
+    expect(check('10', 9).passed).toBe(true);
+    expect(check(10, '9').passed).toBe(true);
+    for (const [actual, expected] of [
+      ['9.5', 9],
+      ['abc', 9],
+      [10.5, 9],
+      [Number.MAX_SAFE_INTEGER + 1, 9],
+      [null, 0],
+      [{ value: 10 }, 9],
+    ] as const) {
+      const result = check(actual, expected);
+      expect(result.passed).toBe(false);
+      expect(result.message).toBe('Both the actual and expected values must be integers.');
+    }
+    const missing = evaluateAssertion(
+      {},
+      { path: 'result.value', operator: 'gte', expected: 0 }
+    );
+    expect(missing.passed).toBe(false);
+    expect(missing.message).toContain('does not exist');
+  });
   it('does not evaluate inherited or unsafe properties', () => {
     for (const path of ['__proto__.value', 'constructor.name', 'toString', 'result..value']) {
       expect(

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   networkForOperation,
   operations,
+  type Assertion,
   type SavedTest,
   type ScenarioStep,
   type TestRun,
@@ -14,7 +15,7 @@ import { Dialog } from './ui/dialog';
 type Draft = Omit<ScenarioStep, 'input' | 'assertion'> & {
   inputText: string;
   path: string;
-  operator: 'equals' | 'exists';
+  operator: Assertion['operator'];
   expectedText: string;
 };
 const draft = (step: ScenarioStep): Draft => ({
@@ -181,10 +182,11 @@ export function ScenarioEditor({
                 >
                   <option value="equals">{t('Equals')}</option>
                   <option value="exists">{t('Exists')}</option>
+                  <option value="gte">{t('Greater than or equal')}</option>
                 </select>
               </label>
             </div>
-            {step.operator === 'equals' && (
+            {step.operator !== 'exists' && (
               <label className="field">
                 {t('Expected value')}
                 <textarea

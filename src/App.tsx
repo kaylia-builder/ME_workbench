@@ -533,10 +533,11 @@ export default function App() {
           >
             <option value="equals">{t('Equals')}</option>
             <option value="exists">{t('Exists')}</option>
+            <option value="gte">{t('Greater than or equal')}</option>
           </select>
         </label>
       </div>
-      {operator === 'equals' && (
+      {operator !== 'exists' && (
         <label className="field">
           {' '}
           {t('Expected value')}{' '}

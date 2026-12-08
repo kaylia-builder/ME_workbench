@@ -14,7 +14,7 @@ const assertion = z
       .min(1)
       .max(200)
       .regex(/^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/),
-    operator: z.enum(['equals', 'exists']),
+    operator: z.enum(['equals', 'exists', 'gte']),
     expected: z.unknown(),
   })
   .strict()

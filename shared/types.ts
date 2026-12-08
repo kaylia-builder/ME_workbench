@@ -12,7 +12,7 @@ export const networkForOperation = (op: Operation) =>
     : op.startsWith('me.')
       ? 'mechain_400-1'
       : 'local-demo';
-export type AssertionOperator = 'equals' | 'exists';
+export type AssertionOperator = 'equals' | 'exists' | 'gte';
 export interface Assertion {
   path: string;
   operator: AssertionOperator;

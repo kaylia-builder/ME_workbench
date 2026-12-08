@@ -32,7 +32,7 @@ const testSchema = requestSchema.extend({
   assertion: z
     .object({
       path: z.string().trim().min(1).max(200),
-      operator: z.enum(['equals', 'exists']),
+      operator: z.enum(['equals', 'exists', 'gte']),
       expected: z.unknown(),
     })
     .strict(),

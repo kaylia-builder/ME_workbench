@@ -29,6 +29,23 @@ export function evaluateAssertion(output: unknown, assertion: Assertion): Assert
       )
     );
   };
+  if (assertion.operator === 'gte') {
+    const from = toInteger(actual);
+    const to = toInteger(assertion.expected);
+    if (from === null || to === null) {
+      return {
+        passed: false,
+        actual,
+        message: 'Both the actual and expected values must be integers.',
+      };
+    }
+    const passed = from >= to;
+    return {
+      passed,
+      actual,
+      message: passed ? 'Assertion passed.' : 'The actual value is less than the expected value.',
+    };
+  }
   const passed = assertion.operator === 'exists' || equal(actual, assertion.expected);
   return {
     passed,
@@ -37,4 +54,20 @@ export function evaluateAssertion(output: unknown, assertion: Assertion): Assert
       ? 'Assertion passed.'
       : `Value at "${assertion.path}" does not match the expectation.`,
   };
+}
+
+// Exact decimal integers only: no floats, exponents, hex or unsafe JS numbers.
+// uint256 values fit well inside this digit guard.
+function toInteger(value: unknown): bigint | null {
+  if (typeof value === 'number') {
+    return Number.isSafeInteger(value) ? BigInt(value) : null;
+  }
+  if (typeof value === 'string' && /^-?[0-9]{1,100}$/.test(value)) {
+    try {
+      return BigInt(value);
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
