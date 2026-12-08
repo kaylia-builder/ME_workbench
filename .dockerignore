@@ -1,0 +1,13 @@
+node_modules
+dist
+dist-server
+.data
+.git
+.github
+android
+ios
+build
+test-results
+playwright-report
+*.tgz
+.DS_Store

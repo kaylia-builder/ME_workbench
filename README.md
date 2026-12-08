@@ -30,6 +30,21 @@ ME_workbench 项目工作区。
 
 测试页支持 JSON 导入导出：校验文件后创建新副本，保留步骤引用与网络绑定；导入不会自动执行。[导入导出说明与示例](docs/IMPORT_EXPORT.md)。
 
+## 本地产品形态
+
+ME Workbench 是本地优先的开发者工具，不需要公网后端：
+
+```sh
+npm run build
+npm pack
+npm install -g ./me-workbench-0.1.0.tgz
+ME_EVM_PRIVATE_KEY=0x… me-workbench
+```
+
+默认打开 http://127.0.0.1:4317，数据在 `~/.me-workbench`。也支持 `--port`、`--data`、`--host`、`--no-open` 和 Docker。详见 [本地分发说明](docs/DISTRIBUTION.md)。
+
+开发模式：
+
 ```sh
 npm install
 npm run dev

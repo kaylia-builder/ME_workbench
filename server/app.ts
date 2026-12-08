@@ -91,7 +91,8 @@ export function createApp(
   store = new FileStore(),
   fetcher: Fetcher = fetch,
   access: { token?: string } = {},
-  signer?: Wallet
+  signer?: Wallet,
+  origins: string[] = []
 ) {
   if (access.token) validateAccessToken(access.token);
   const app = Fastify({ logger: false, bodyLimit: 64 * 1024 });
@@ -102,10 +103,10 @@ export function createApp(
       return reply.header('WWW-Authenticate', 'Bearer').code(401).send({ error: 'Unauthorized.' });
     }
     const origin = request.headers.origin;
-    if (
-      origin &&
-      !['http://127.0.0.1:5173', 'http://localhost:5173', 'http://127.0.0.1:3001'].includes(origin)
-    ) {
+    const allowedOrigins = origins.length
+      ? origins
+      : ['http://127.0.0.1:5173', 'http://localhost:5173', 'http://127.0.0.1:3001'];
+    if (origin && !allowedOrigins.includes(origin)) {
       return reply
         .code(403)
         .send({ error: 'This local workspace does not accept requests from that origin.' });

@@ -1,15 +1,18 @@
-import { createApp } from './app.js';
+import { resolve } from 'node:path';
 import { serverOptions } from './access.js';
+import { startWorkbench } from './start.js';
+
 const options = serverOptions(process.env);
-const app = createApp(undefined, undefined, { token: options.token });
 try {
-  await app.listen({ port: options.port, host: options.host });
-  console.log(`ME Workbench API listening on ${options.host}:${options.port}`);
+  const started = await startWorkbench({
+    dataFile: resolve('.data/workspace.json'),
+    distDir: resolve('dist'),
+    host: options.host,
+    port: options.port,
+    token: options.token,
+  });
+  console.log(`ME Workbench listening on ${started.url}`);
 } catch (error) {
   console.error(error);
   process.exit(1);
 }
-for (const signal of ['SIGTERM', 'SIGINT'] as const)
-  process.on(signal, () => {
-    void app.close().then(() => process.exit(0));
-  });
