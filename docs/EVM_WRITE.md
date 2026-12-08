@@ -83,6 +83,30 @@ curl -s -X POST http://127.0.0.1:3001/api/execute \
   }'
 ```
 
+## Write + read scenario
+
+After a successful write, the result panel offers **Save as write + read
+scenario**. The dialog names the scenario and lists the network, contract, the
+write method and the first no-argument read method. Creating the scenario does
+not send a transaction: it reads the current value first, then saves:
+
+1. `write` — the same confirmed `me.evm.write` call, assertion
+   `result.value == "success"`.
+2. `read` — the selected view method, assertion `result.value` equals the value
+   just read back.
+
+Running the scenario signs a new transaction for step 1 and then checks step 2.
+If the write value changes later, the read expectation must be updated too; that
+mismatch is exactly the regression signal.
+
+Live evidence: scenario **set → get** (`06f53bf0…`), run `3fdec41f…`, both steps
+passed. The scenario's write produced tx `0x67551170…fa13b6` in block 5742123
+(gas 24757), and `get()` returned 13 (`0x0d`).
+
+Limits: the template picks the first no-argument `view`/`pure` method; edit the
+scenario if a different read method is needed. Every run broadcasts a new
+transaction, and the run dialog warns before execution.
+
 ## Sample contract
 
 [contracts/Counter.sol](../contracts/Counter.sol) is a minimal counter compiled
@@ -122,7 +146,7 @@ writes).
 
 ## Verification
 
-- `npm test`: 10 files, 43 tests pass, including 5 new write tests
+- `npm test`: 10 files, 44 tests pass, including 6 new write tests
   (confirmation gate, mutability and argument validation, signing/broadcast,
   wrong chain, revert, pending-on-lookup-failure, public signer endpoint, no key
   in input).

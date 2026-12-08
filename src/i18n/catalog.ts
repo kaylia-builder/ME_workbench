@@ -387,6 +387,13 @@ Query the official ME testnet node. result.value is the verified chain ID; heigh
 Read a block from the official ME testnet. Pin height for a repeatable hash assertion.|读取官方 ME 测试网区块，固定 height 可重复检查哈希。|Leia um bloco da rede ME. Fixe height para verificar o hash repetidamente.|Lee un bloque de la red ME. Fija height para verificar su hash repetidamente.|Block aus dem ME-Testnetz lesen. height für wiederholbare Hash-Prüfungen festlegen.
 Write to a deployed contract|写入已部署合约|Escrever num contrato implantado|Escribir en un contrato desplegado|In bereitgestellten Vertrag schreiben
 Write to contract|写入合约|Escrever no contrato|Escribir en el contrato|In Vertrag schreiben
+Write to a contract|写入合约|Escrever num contrato|Escribir en un contrato|In Vertrag schreiben
+Save as write + read scenario|保存为写入+读取场景|Guardar como cenário de escrita + leitura|Guardar como escenario de escritura + lectura|Als Schreib-/Lese-Szenario speichern
+Create write + read scenario|创建写入+读取场景|Criar cenário de escrita + leitura|Crear escenario de escritura + lectura|Schreib-/Lese-Szenario erstellen
+The scenario writes first, then reads the contract back and asserts the stored value.|场景先写入，再读取合约并断言存储值。|O cenário escreve primeiro e depois lê o contrato para validar o valor.|El escenario escribe primero y luego lee el contrato para comprobar el valor.|Das Szenario schreibt zuerst und liest den Vertrag danach zur Prüfung des Werts.
+Creating the scenario does not send a transaction. Running it will.|创建场景不会发送交易，运行场景时才会。|Criar o cenário não envia uma transação; executá-lo envia.|Crear el escenario no envía una transacción; ejecutarlo sí.|Das Erstellen sendet keine Transaktion; die Ausführung schon.
+Scenario created. Run it to verify the write and read-back.|场景已创建。运行它以验证写入和读取结果。|Cenário criado. Execute-o para validar a escrita e a leitura.|Escenario creado. Ejecútalo para verificar la escritura y la lectura.|Szenario erstellt. Ausführen, um Schreiben und Zurücklesen zu prüfen.
+This step signs and broadcasts a real ME EVM transaction.|此步骤会签名并广播真实的 ME EVM 交易。|Este passo assina e transmite uma transação ME EVM real.|Este paso firma y difunde una transacción ME EVM real.|Dieser Schritt signiert und überträgt eine echte ME-EVM-Transaktion.
 Read methods|查询方法|Métodos de leitura|Métodos de lectura|Lesemethoden
 Write methods|写入方法|Métodos de escrita|Métodos de escritura|Schreibmethoden
 Contract mode|合约模式|Modo do contrato|Modo de contrato|Vertragsmodus

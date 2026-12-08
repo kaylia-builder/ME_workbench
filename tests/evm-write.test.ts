@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Transaction, Wallet } from 'ethers';
+import { Interface, Transaction, Wallet } from 'ethers';
 import { contractWriteInput, writeFunctions } from '../shared/contracts';
 import { executeContractWrite } from '../server/chain/evm';
 import { createApp } from '../server/app';
@@ -51,6 +51,12 @@ function fixture(options: { chain?: string; status?: string; receiptError?: bool
         break;
       case 'eth_sendRawTransaction':
         result = '0x' + 'b'.repeat(64);
+        break;
+      case 'eth_call':
+        result = new Interface(['function get() view returns (uint256)']).encodeFunctionResult(
+          'get',
+          [7]
+        );
         break;
       case 'eth_getTransactionReceipt':
         if (options.receiptError) throw new Error('receipt lookup unavailable');
@@ -136,6 +142,59 @@ describe('signed ME EVM writes', () => {
       hash: '0x' + 'b'.repeat(64),
       status: 'pending',
     });
+  });
+
+  it('runs a write-then-read scenario and keeps the transaction in the step report', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'me-write-scenario-'));
+    const f = fixture();
+    const app = createApp(new FileStore(join(dir, 'state.json')), f.fetcher, {}, signer);
+    try {
+      const created = await app.inject({
+        method: 'POST',
+        url: '/api/scenarios',
+        payload: {
+          name: 'Write then read',
+          steps: [
+            {
+              id: 'write',
+              operation: 'me.evm.write',
+              input: input(),
+              assertion: { path: 'result.value', operator: 'equals', expected: 'success' },
+            },
+            {
+              id: 'read',
+              operation: 'me.evm.read',
+              input: {
+                address,
+                abi: ['function get() view returns (uint256)'],
+                method: 'get()',
+                args: [],
+              },
+              assertion: { path: 'result.value', operator: 'equals', expected: '7' },
+            },
+          ],
+        },
+      });
+      expect(created.statusCode).toBe(201);
+      const run = (
+        await app.inject({ method: 'POST', url: `/api/tests/${created.json().id}/run` })
+      ).json();
+      expect(run.status).toBe('passed');
+      expect(run.steps).toHaveLength(2);
+      expect(run.steps[0].status).toBe('passed');
+      expect(run.steps[0].execution.output.transaction).toMatchObject({
+        hash: '0x' + 'b'.repeat(64),
+        status: 'success',
+      });
+      expect(run.steps[1].status).toBe('passed');
+      expect(run.steps[1].assertion.actual).toBe('7');
+      const runs = (await app.inject({ url: '/api/runs' })).json();
+      expect(runs.total).toBe(1);
+      expect(runs.runs[0].steps[0].execution.output.result.value).toBe('success');
+    } finally {
+      await app.close();
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 
   it('exposes only the public signer address and requires confirm through the API', async () => {

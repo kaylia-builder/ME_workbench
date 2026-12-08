@@ -20,10 +20,12 @@ export function ContractReader({
   online,
   onUpdated,
   onSave,
+  onScenarioCreated,
 }: {
   online: boolean;
   onUpdated: () => Promise<unknown>;
   onSave: (value: Execution) => void;
+  onScenarioCreated: (id: string) => void;
 }) {
   const { t } = useI18n();
   const [abiText, setAbiText] = useState('');
@@ -41,7 +43,12 @@ export function ContractReader({
   const [signer, setSigner] = useState<Signer | null>(null);
   const [pending, setPending] = useState<Record<string, unknown> | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [scenarioOpen, setScenarioOpen] = useState(false);
+  const [scenarioName, setScenarioName] = useState('');
+  const [scenarioError, setScenarioError] = useState('');
+  const [creating, setCreating] = useState(false);
   const fn = functions.find((item) => item.format('sighash') === signature);
+  const readFn = reads.find((item) => item.inputs.length === 0);
 
   useEffect(() => {
     void api<Signer>('/signer')
@@ -174,6 +181,60 @@ export function ContractReader({
     } finally {
       setBusy(false);
       setPending(null);
+    }
+  }
+
+  function openScenario() {
+    if (!fn || !readFn || !result) return;
+    setScenarioName(`${fn.name} → ${readFn.name}`);
+    setScenarioError('');
+    setScenarioOpen(true);
+  }
+
+  async function createScenario() {
+    if (creating || !result || !readFn || !fn) return;
+    setCreating(true);
+    setScenarioError('');
+    try {
+      const name = scenarioName.trim();
+      if (!name) throw new Error('Enter a scenario name.');
+      const writeInput = result.input;
+      const readInput = {
+        address: String(writeInput.address ?? address.trim()),
+        abi: [JSON.parse(readFn.format('json'))],
+        method: readFn.format('sighash'),
+        args: [],
+      };
+      const read = await api<Execution>('/execute', 'POST', {
+        operation: 'me.evm.read',
+        input: readInput,
+      });
+      const expected = (read.output.result as Record<string, unknown>).value;
+      if (expected === undefined) throw new Error('The read method returned no value.');
+      const saved = await api<{ id: string }>('/scenarios', 'POST', {
+        name,
+        steps: [
+          {
+            id: 'write',
+            operation: 'me.evm.write',
+            input: writeInput,
+            assertion: { path: 'result.value', operator: 'equals', expected: 'success' },
+          },
+          {
+            id: 'read',
+            operation: 'me.evm.read',
+            input: readInput,
+            assertion: { path: 'result.value', operator: 'equals', expected },
+          },
+        ],
+      });
+      await onUpdated().catch(() => undefined);
+      setScenarioOpen(false);
+      onScenarioCreated(saved.id);
+    } catch (e) {
+      setScenarioError((e as Error).message);
+    } finally {
+      setCreating(false);
     }
   }
 
@@ -431,6 +492,11 @@ export function ContractReader({
             <pre>{JSON.stringify(result.output, null, 2)}</pre>
           </details>
           <Button onClick={() => onSave(result)}>{t('Save as Test')}</Button>
+          {writer && result.status === 'success' && result.operation === 'me.evm.write' && readFn && (
+            <Button variant="secondary" onClick={openScenario}>
+              {t('Save as write + read scenario')}
+            </Button>
+          )}
         </section>
       )}
       <Dialog
@@ -477,6 +543,67 @@ export function ContractReader({
           </Button>
           <Button disabled={busy} onClick={() => void write()}>
             {busy ? t('Executing…') : t('Confirm and write')}
+          </Button>
+        </div>
+      </Dialog>
+      <Dialog
+        open={scenarioOpen}
+        onOpenChange={(value) => !creating && setScenarioOpen(value)}
+        title={t('Create write + read scenario')}
+        description={t(
+          'The scenario writes first, then reads the contract back and asserts the stored value.'
+        )}
+      >
+        <label className="field">
+          {t('Scenario name')}
+          <input
+            value={scenarioName}
+            maxLength={100}
+            onChange={(event) => setScenarioName(event.target.value)}
+          />
+        </label>
+        <dl className="transaction-details">
+          <div>
+            <dt>{t('Network')}</dt>
+            <dd>ME EVM · 400</dd>
+          </div>
+          <div>
+            <dt>{t('Contract address')}</dt>
+            <dd>
+              <code>{address}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>{t('Write method')}</dt>
+            <dd>
+              <code>{signature}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>{t('Read method')}</dt>
+            <dd>
+              <code>{readFn?.format('sighash')}</code>
+            </dd>
+          </div>
+        </dl>
+        <p className="scenario-help">
+          {t('Creating the scenario does not send a transaction. Running it will.')}
+        </p>
+        {scenarioError && (
+          <p className="field-error" role="alert">
+            {t(scenarioError)}
+          </p>
+        )}
+        <div className="dialog-actions">
+          <Button
+            variant="secondary"
+            disabled={creating}
+            onClick={() => setScenarioOpen(false)}
+          >
+            {t('Cancel')}
+          </Button>
+          <Button disabled={creating} onClick={() => void createScenario()}>
+            {creating ? t('Executing…') : t('Create scenario')}
           </Button>
         </div>
       </Dialog>

@@ -137,3 +137,20 @@ export const operations: {
     input: '{}',
   },
 ];
+
+const writeOperation = {
+  id: 'me.evm.write' as Operation,
+  name: 'Write to a contract',
+  method: 'WRITE' as const,
+  description:
+    'Sign one state-changing EVM transaction on ME testnet. It is broadcast only after confirmation and cannot be undone.',
+  input:
+    '{\n  "address": "",\n  "abi": [],\n  "method": "",\n  "args": [],\n  "confirm": true\n}',
+};
+// Scenario steps may sign transactions; the workbench sidebar deliberately lists
+// only read operations, whose direct Run button has no transaction confirmation.
+export const scenarioOperations: typeof operations = [
+  operations[0],
+  writeOperation,
+  ...operations.slice(1),
+];

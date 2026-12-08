@@ -52,6 +52,8 @@ Implemented since this note:
 
 - Real ME Hub reads (`me.status`, `me.block`) and EVM contract reads (`me.evm.read`).
 - Confirmed, server-signed EVM contract writes (`me.evm.write`) with tx hash and receipt.
+- A one-click write-then-read scenario template built from a successful contract write.
+- An Activity view with run history, step reports and transaction details.
 - Multi-step scenarios with references, failure/skip semantics, run snapshots and reports.
 - Single-test and scenario import/export with validation.
 - `equals`, `exists` and exact-integer `gte` assertions.

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   networkForOperation,
-  operations,
+  scenarioOperations,
   type Assertion,
   type SavedTest,
   type ScenarioStep,
@@ -48,7 +48,7 @@ export function ScenarioEditor({
   }, [test]);
   const real = test.operation.startsWith('me.');
   const hasWrite = steps.some((step) => step.operation === 'me.evm.write');
-  const allowed = operations.filter(
+  const allowed = scenarioOperations.filter(
     (op) => networkForOperation(op.id) === networkForOperation(test.operation)
   );
   function change(index: number, patch: Partial<Draft>) {
@@ -156,6 +156,11 @@ export function ScenarioEditor({
                 ))}
               </select>
             </label>
+            {step.operation === 'me.evm.write' && (
+              <p className="field-error">
+                {t('This step signs and broadcasts a real ME EVM transaction.')}
+              </p>
+            )}
             <label className="field">
               {t('Parameters')}
               <textarea
@@ -282,6 +287,16 @@ export function ScenarioEditor({
                   </div>
                 </>
               )}
+              {step.execution?.output.transaction ? (
+                <p className="scenario-help">
+                  {t('Transaction hash')}:{' '}
+                  <code>
+                    {String(
+                      (step.execution.output.transaction as Record<string, unknown>).hash ?? '—'
+                    )}
+                  </code>
+                </p>
+              ) : null}
               {step.execution && (
                 <details className="raw-response">
                   <summary>{t('Inspect execution response')}</summary>

@@ -154,8 +154,9 @@ export default function App() {
   const selected = workspace.tests.find((test) => test.id === selectedId);
   const latestRun = workspace.runs.find((run) => run.testId === selectedId);
   const meta = operations.find((op) => op.id === operation)!;
-  const realMode = (page === 'tests' ? selected?.operation : operation)?.startsWith('me.') ?? false;
-  const evmMode = (page === 'tests' ? selected?.operation : operation) === 'me.evm.read';
+  const activeOperation = page === 'tests' ? selected?.operation : operation;
+  const realMode = activeOperation?.startsWith('me.') ?? false;
+  const evmMode = activeOperation === 'me.evm.read' || activeOperation === 'me.evm.write';
   const environmentName = evmMode
     ? t('ME EVM testnet')
     : realMode
@@ -833,6 +834,14 @@ export default function App() {
                   onSave={(value) => {
                     setExecution(value);
                     openSave(value);
+                  }}
+                  onScenarioCreated={(id) => {
+                    setSelectedId(id);
+                    setPage('tests');
+                    setMobileTestOpen(true);
+                    setToast(
+                      t('Scenario created. Run it to verify the write and read-back.')
+                    );
                   }}
                 />
               ) : (
