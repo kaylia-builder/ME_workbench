@@ -196,7 +196,8 @@ Skipped|已跳过|Ignorado|Omitido|Übersprungen
 Not run|未运行|Não executado|Sin ejecutar|Nicht ausgeführt
 ME testnet|ME 测试网|Rede de testes ME|Red de pruebas ME|ME-Testnetz
 ME network|ME 网络|Rede ME|Red ME|ME-Netzwerk
-Local demo|本地演示|Demonstração local|Demo local|Lokale Demo
+Local simulator|本地模拟器|Simulador local|Simulador local|Lokaler Simulator
+Runs only in this workspace; never sends an ME transaction.|仅在本工作区运行，不会发送 ME 交易。|Corre apenas neste espaço de trabalho; nunca envia uma transação ME.|Se ejecuta solo en este espacio; nunca envía una transacción ME.|Läuft nur in diesem Arbeitsbereich; sendet nie eine ME-Transaktion.
 Enter a test name and response path.|请输入测试名称和响应路径。|Introduza um nome e um caminho de resposta.|Introduce un nombre y una ruta de respuesta.|Testnamen und Antwortpfad eingeben.
 Test saved. Open Tests to edit or rerun it.|测试已保存，可在“测试”中编辑或重跑。|Teste guardado. Abra Testes para editar ou executar novamente.|Prueba guardada. Abre Pruebas para editarla o repetirla.|Test gespeichert. Unter Tests bearbeiten oder erneut ausführen.
 Test passed. Your expectation matches the response.|测试通过，响应符合预期。|Teste aprovado. A resposta corresponde ao esperado.|Prueba aprobada. La respuesta coincide con lo esperado.|Test bestanden. Die Antwort entspricht der Erwartung.
@@ -225,7 +226,7 @@ Workspace navigation|工作区导航|Navegação do espaço de trabalho|Navegaci
 Workbench|工作台|Bancada|Banco de trabajo|Werkbank
 Tests|测试|Testes|Pruebas|Tests
 Operations|操作|Operações|Operaciones|Operationen
-ME queries & local demo|ME 查询与本地演示|Consultas ME e demo local|Consultas ME y demo local|ME-Abfragen und lokale Demo
+ME queries & local simulator|ME 查询与本地模拟器|Consultas ME e simulador local|Consultas ME y simulador local|ME-Abfragen und lokaler Simulator
 From request to regression test.|从请求到回归测试。|Do pedido ao teste de regressão.|De la solicitud a la prueba de regresión.|Von der Anfrage zum Regressionstest.
 Run an operation. Save what should happen. Check it again.|执行操作，保存预期，再次检查。|Execute uma operação. Guarde o esperado. Verifique novamente.|Ejecuta una operación. Guarda lo esperado. Compruébalo de nuevo.|Operation ausführen. Erwartung speichern. Erneut prüfen.
 Read the quick guide|阅读快速指南|Ler o guia rápido|Leer la guía rápida|Kurzanleitung lesen
@@ -263,7 +264,7 @@ Empty JSON object {}|空 JSON 对象 {}|Objeto JSON vazio {}|Objeto JSON vacío 
 Execution|执行|Execução|Ejecución|Ausführung
 Official ME testnet, read-only|官方 ME 测试网，只读|Rede de testes ME oficial, só leitura|Red de pruebas ME oficial, solo lectura|Offizielles ME-Testnetz, nur lesend
 Local simulator only|仅本地模拟器|Apenas simulador local|Solo simulador local|Nur lokaler Simulator
-Writes local demo state only.|仅修改本地演示状态。|Altera apenas o estado da demo local.|Solo modifica el estado de la demo local.|Ändert nur den lokalen Demo-Zustand.
+Writes local simulator state only.|仅修改本地模拟器状态。|Altera apenas o estado do simulador local.|Solo modifica el estado del simulador local.|Ändert nur den Zustand des lokalen Simulators.
 Queries the official ME testnet. No signature needed.|查询官方 ME 测试网，无需签名。|Consulta a rede de testes ME oficial. Sem assinatura.|Consulta la red de pruebas ME oficial. No requiere firma.|Fragt das offizielle ME-Testnetz ab. Keine Signatur erforderlich.
 Read-only operation. No signature needed.|只读操作，无需签名。|Operação só de leitura. Sem assinatura.|Operación de solo lectura. No requiere firma.|Leseoperation. Keine Signatur erforderlich.
 Run operation|执行操作|Executar operação|Ejecutar operación|Operation ausführen
@@ -341,7 +342,7 @@ Keep this operation and define what a successful response should contain.|保存
 Cancel|取消|Cancelar|Cancelar|Abbrechen
 Save test|保存测试|Guardar teste|Guardar prueba|Test speichern
 Development environment|开发环境|Ambiente de desenvolvimento|Entorno de desarrollo|Entwicklungsumgebung
-ME queries verify the official testnet chain ID. Local demo operations remain simulated.|ME 查询验证官方测试网链标识，本地演示操作仍为模拟。|As consultas ME verificam o ID da rede oficial. As operações locais continuam simuladas.|Las consultas ME verifican el ID de la red oficial. Las operaciones locales siguen simuladas.|ME-Abfragen prüfen die offizielle Testnetz-Chain-ID. Lokale Demo-Operationen bleiben simuliert.
+ME queries verify the official testnet chain ID. Local simulator operations remain simulated.|ME 查询验证官方测试网链标识，本地模拟器操作仍为模拟。|As consultas ME verificam o ID da rede oficial. As operações do simulador local continuam simuladas.|Las consultas ME verifican el ID de la red oficial. Las operaciones del simulador local siguen simuladas.|ME-Abfragen prüfen die offizielle Testnetz-Chain-ID. Operationen des lokalen Simulators bleiben simuliert.
 Adapter|适配器|Adaptador|Adaptador|Adapter
 Network mode|网络模式|Modo de rede|Modo de red|Netzwerkmodus
 Last successful ME query|最近一次成功 ME 查询|Última consulta ME bem-sucedida|Última consulta ME correcta|Letzte erfolgreiche ME-Abfrage
@@ -409,8 +410,8 @@ Update counter|修改计数器|Atualizar contador|Actualizar contador|Zähler ä
 Network information|网络信息|Informações da rede|Información de red|Netzwerkinformationen
 ME testnet status|ME 测试网状态|Estado da rede de testes ME|Estado de la red de pruebas ME|ME-Testnetzstatus
 ME testnet block|ME 测试网区块|Bloco da rede de testes ME|Bloque de la red de pruebas ME|ME-Testnetzblock
-Read the current value from the local demo counter.|读取本地演示计数器的当前值。|Leia o valor atual do contador local.|Lee el valor actual del contador local.|Aktuellen Wert des lokalen Demo-Zählers lesen.
-Set a value in the local demo. This does not send a blockchain transaction.|修改本地演示值，不发送链上交易。|Defina um valor na demo local. Não envia transações.|Establece un valor en la demo local. No envía transacciones.|Lokalen Demo-Wert setzen. Sendet keine Blockchain-Transaktion.
+Read the current value from the local simulator counter.|读取本地模拟器计数器的当前值。|Leia o valor atual do contador do simulador local.|Lee el valor actual del contador del simulador local.|Aktuellen Wert des lokalen Simulator-Zählers lesen.
+Set a value in the local simulator. This does not send a blockchain transaction.|修改本地模拟器值，不发送链上交易。|Defina um valor no simulador local. Não envia transações.|Establece un valor en el simulador local. No envía transacciones.|Wert im lokalen Simulator setzen. Sendet keine Blockchain-Transaktion.
 Inspect the local simulator metadata. No ME node is connected.|查看本地模拟器信息，此操作不连接 ME 节点。|Inspecione os metadados locais. Não liga a um nó ME.|Inspecciona los metadatos locales. No conecta a un nodo ME.|Lokale Simulator-Metadaten prüfen. Verbindet sich nicht mit einem ME-Knoten.
 Query the official ME testnet node. result.value is the verified chain ID; height changes as blocks are produced.|查询官方 ME 测试网节点。result.value 为已验证链标识；height 随出块变化。|Consulte o nó oficial ME. result.value é o ID verificado; height muda com os blocos.|Consulta el nodo oficial ME. result.value es el ID verificado; height cambia con los bloques.|Offiziellen ME-Testnetzknoten abfragen. result.value ist die geprüfte Chain-ID; height ändert sich mit neuen Blöcken.
 Read a block from the official ME testnet. Pin height for a repeatable hash assertion.|读取官方 ME 测试网区块，固定 height 可重复检查哈希。|Leia um bloco da rede ME. Fixe height para verificar o hash repetidamente.|Lee un bloque de la red ME. Fija height para verificar su hash repetidamente.|Block aus dem ME-Testnetz lesen. height für wiederholbare Hash-Prüfungen festlegen.

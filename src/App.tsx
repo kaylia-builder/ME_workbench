@@ -208,7 +208,7 @@ export default function App() {
     ? t('ME EVM testnet')
     : realMode
       ? t('ME testnet')
-      : t('Local demo');
+      : t('Local simulator');
   const verifiedME = workspace.executions.find(
     (item) =>
       item.mode === 'me-testnet' &&
@@ -258,7 +258,7 @@ export default function App() {
     },
     {
       id: 'local',
-      label: t('Local demo'),
+      label: t('Local simulator'),
       icon: <FlaskConical size={15} />,
       items: operations.filter((op) => !op.id.startsWith('me.')),
     },
@@ -715,6 +715,11 @@ export default function App() {
                 className={cn('collection-name', !open && 'collapsed')}
                 aria-expanded={open}
                 aria-controls={`operation-group-${group.id}`}
+                title={
+                  group.id === 'local'
+                    ? t('Runs only in this workspace; never sends an ME transaction.')
+                    : group.label
+                }
                 onClick={() => toggleGroup(group.id)}
               >
                 {group.icon}
@@ -1091,7 +1096,7 @@ export default function App() {
                         <div>
                           <span className="request-hint">
                             {meta.method === 'WRITE'
-                              ? t('Writes local demo state only.')
+                              ? t('Writes local simulator state only.')
                               : realMode
                                 ? t('Queries the official ME testnet. No signature needed.')
                                 : t('Read-only operation. No signature needed.')}
@@ -1430,7 +1435,7 @@ export default function App() {
                                   ? t('ME EVM testnet')
                                   : selected.operation.startsWith('me.')
                                     ? t('ME testnet')
-                                    : t('Local demo')}
+                                    : t('Local simulator')}
                               </span>
                             </div>
                             {assertionFields}
@@ -1642,7 +1647,7 @@ export default function App() {
         }}
         title={t('Development environment')}
         description={t(
-          'ME queries verify the official testnet chain ID. Local demo operations remain simulated.'
+          'ME queries verify the official testnet chain ID. Local simulator operations remain simulated.'
         )}
       >
         <div className="environment-details">

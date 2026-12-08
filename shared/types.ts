@@ -129,14 +129,14 @@ export const operations: {
     id: 'counter.get',
     name: 'Read counter',
     method: 'QUERY',
-    description: 'Read the current value from the local demo counter.',
+    description: 'Read the current value from the local simulator counter.',
     input: '{}',
   },
   {
     id: 'counter.set',
     name: 'Update counter',
     method: 'WRITE',
-    description: 'Set a value in the local demo. This does not send a blockchain transaction.',
+    description: 'Set a value in the local simulator. This does not send a blockchain transaction.',
     input: '{\n  "value": 7\n}',
   },
   {

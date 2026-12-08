@@ -341,7 +341,7 @@ export function ScenarioEditor({
         }
       >
         <p>
-          {t('Steps')}: {steps.length} · {real ? t('ME testnet') : t('Local demo')}
+          {t('Steps')}: {steps.length} · {real ? t('ME testnet') : t('Local simulator')}
         </p>
         {error && (
           <p className="field-error" role="alert">

@@ -22,7 +22,7 @@ Open http://127.0.0.1:5173. The Vite frontend proxies `/api` requests to the Fas
 3. Open **Tests**, select the saved test, and run it. The assertion passes.
 4. Return to **Workbench**, select **counter.set**, change the body to `{"value":8}`, and run the operation. This updates local demo state only.
 5. Return to **Tests** and rerun the same test. It fails, showing expected 7 and actual 8.
-6. Use **Local demo → Reset demo counter** to restore 7. Rerun the test to see it pass again.
+6. Use **Local simulator → Reset demo counter** to restore 7. Rerun the test to see it pass again.
 
 Saved tests, the counter, and up to 100 execution records and test runs persist in `.data/workspace.json`. This directory is ignored by Git. Resetting the counter retains tests and history. Deleting a test retains historical run snapshots. The two starter tests are templates with no fabricated run results.
 
