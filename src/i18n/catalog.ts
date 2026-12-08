@@ -178,6 +178,16 @@ Passed|通过|Aprovado|Aprobado|Bestanden
 Failed|失败|Falhou|Falló|Fehlgeschlagen
 Error|执行错误|Erro|Error|Fehler
 Pending|待确认|Pendente|Pendiente|Ausstehend
+Pending transaction|待确认交易|Transação pendente|Transacción pendiente|Ausstehende Transaktion
+Transaction submitted|交易已提交|Transação enviada|Transacción enviada|Transaktion gesendet
+It is broadcast but not confirmed yet. Checking the hash does not resend it.|交易已广播但尚未确认。查询哈希不会重新发送交易。|Foi transmitida mas ainda não confirmada. Consultar o hash não a reenvia.|Se difundió pero aún no está confirmada. Consultar el hash no la reenvía.|Sie wurde gesendet, ist aber noch nicht bestätigt. Die Hash-Prüfung sendet sie nicht erneut.
+Check confirmation|查询确认状态|Verificar confirmação|Comprobar confirmación|Bestätigung prüfen
+Checking…|查询中…|A verificar…|Comprobando…|Wird geprüft…
+Confirmed in block|已在区块确认|Confirmada no bloco|Confirmada en el bloque|Bestätigt in Block
+Still pending.|仍在等待确认。|Ainda pendente.|Aún pendiente.|Noch ausstehend.
+The transaction reverted.|交易已回滚。|A transação foi revertida.|La transacción se revirtió.|Die Transaktion wurde zurückgesetzt.
+Transaction is pending confirmation.|交易已广播，等待确认。|A transação aguarda confirmação.|La transacción está pendiente de confirmación.|Die Transaktion wartet auf Bestätigung.
+Switch to Read methods and query the contract after confirmation to verify the stored value.|确认后切换到查询方法读取合约，验证存储值。|Após a confirmação, mude para Métodos de leitura para verificar o valor.|Tras la confirmación, cambia a Métodos de lectura para comprobar el valor.|Nach der Bestätigung zu Lesemethoden wechseln und den Wert prüfen.
 Skipped|已跳过|Ignorado|Omitido|Übersprungen
 Not run|未运行|Não executado|Sin ejecutar|Nicht ausgeführt
 ME testnet|ME 测试网|Rede de testes ME|Red de pruebas ME|ME-Testnetz

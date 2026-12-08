@@ -91,6 +91,25 @@ export async function runScenario(
         expected: walk(step.assertion.expected, resolve),
       };
       execution = await perform(step.operation, input);
+      if (execution.status === 'pending') {
+        const pending = {
+          passed: false,
+          actual: null,
+          message: 'Transaction is pending confirmation.',
+        };
+        lastExecution = execution;
+        lastAssertion = pending;
+        results.push({
+          stepId: step.id,
+          execution,
+          assertion: pending,
+          resolvedAssertion: assertion,
+          status: 'pending',
+        });
+        outcome = 'pending';
+        stopped = true;
+        continue;
+      }
       const result = evaluateAssertion(execution.output, assertion);
       lastExecution = execution;
       lastAssertion = result;

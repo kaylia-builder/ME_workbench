@@ -1,5 +1,5 @@
 import { networkForOperation } from '../shared/types.js';
-import { executeContract, executeContractWrite } from './chain/evm.js';
+import { executeContract, executeContractWrite, lookupTransaction } from './chain/evm.js';
 import { contractInput, contractWriteInput } from '../shared/contracts.js';
 import Fastify from 'fastify';
 import { runScenario, validateSteps } from './runner/scenarios.js';
@@ -331,13 +331,26 @@ export function createApp(
     const assertion =
       execution.status === 'error'
         ? { passed: false, actual: null, message: execution.error! }
-        : evaluateAssertion(execution.output, test.assertion);
+        : execution.status === 'pending'
+          ? {
+              passed: false,
+              actual: null,
+              message: 'Transaction is pending confirmation.',
+            }
+          : evaluateAssertion(execution.output, test.assertion);
     const run: TestRun = {
       id: randomUUID(),
       testId: test.id,
       snapshot: test,
       execution,
-      status: execution.status === 'error' ? 'error' : assertion.passed ? 'passed' : 'failed',
+      status:
+        execution.status === 'error'
+          ? 'error'
+          : execution.status === 'pending'
+            ? 'pending'
+            : assertion.passed
+              ? 'passed'
+              : 'failed',
       assertion,
       createdAt: new Date().toISOString(),
     };
@@ -369,6 +382,15 @@ export function createApp(
   app.get<{ Params: { id: string } }>('/api/runs/:id', async (request, reply) => {
     const run = (await store.read()).runs.find((item) => item.id === request.params.id);
     return run ?? reply.code(404).send({ error: 'Run not found.' });
+  });
+  app.get<{ Params: { hash: string } }>('/api/evm/transactions/:hash', async (request, reply) => {
+    if (!/^0x[0-9a-f]{64}$/i.test(request.params.hash))
+      return reply.code(400).send({ error: 'Enter a valid transaction hash.' });
+    try {
+      return await lookupTransaction(request.params.hash, fetcher);
+    } catch (error) {
+      return reply.code(502).send({ error: (error as Error).message });
+    }
   });
   app.post('/api/reset', async () =>
     store.update((state) => {

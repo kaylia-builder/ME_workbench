@@ -12,6 +12,33 @@ import { api } from '../api/client';
 import { useI18n } from '../i18n';
 import { Button } from './ui/button';
 import { Dialog } from './ui/dialog';
+import { TransactionCheck } from './TransactionCheck';
+
+function TransactionDetails({ transaction }: { transaction: Record<string, unknown> }) {
+  const { t } = useI18n();
+  return (
+    <dl className="transaction-details">
+      <div>
+        <dt>{t('Transaction hash')}</dt>
+        <dd>
+          <code>{String(transaction.hash ?? '—')}</code>
+        </dd>
+      </div>
+      <div>
+        <dt>{t('Block')}</dt>
+        <dd>
+          <code>{String(transaction.blockNumber ?? '—')}</code>
+        </dd>
+      </div>
+      <div>
+        <dt>{t('Gas used')}</dt>
+        <dd>
+          <code>{String(transaction.gasUsed ?? '—')}</code>
+        </dd>
+      </div>
+    </dl>
+  );
+}
 
 type Signer = { configured: boolean; address?: string; networkId?: string };
 type Mode = 'read' | 'write';
@@ -450,34 +477,35 @@ export function ContractReader({
           {t(error)}
         </p>
       )}
-      {result && (
+      {result?.status === 'pending' ? (
+        <section
+          className="contract-result pending-result"
+          aria-label={t('Pending transaction')}
+        >
+          <div className="pending-head">
+            <h3>{t('Transaction submitted')}</h3>
+            <span className="status pending">{t('Pending')}</span>
+          </div>
+          <p className="scenario-help">
+            {t(
+              'It is broadcast but not confirmed yet. Checking the hash does not resend it.'
+            )}
+          </p>
+          {transaction && <TransactionDetails transaction={transaction} />}
+          <TransactionCheck hash={String(transaction?.hash ?? '')} />
+          <p className="scenario-help">
+            {t(
+              'Switch to Read methods and query the contract after confirmation to verify the stored value.'
+            )}
+          </p>
+        </section>
+      ) : result ? (
         <section className="contract-result" aria-label={t('Contract result')}>
           <h3>{writer ? t('Write result') : t('Contract result')}</h3>
           <pre>
             {JSON.stringify((result.output.result as Record<string, unknown>).value, null, 2)}
           </pre>
-          {transaction && (
-            <dl className="transaction-details">
-              <div>
-                <dt>{t('Transaction hash')}</dt>
-                <dd>
-                  <code>{String(transaction.hash)}</code>
-                </dd>
-              </div>
-              <div>
-                <dt>{t('Block')}</dt>
-                <dd>
-                  <code>{String(transaction.blockNumber ?? '—')}</code>
-                </dd>
-              </div>
-              <div>
-                <dt>{t('Gas used')}</dt>
-                <dd>
-                  <code>{String(transaction.gasUsed ?? '—')}</code>
-                </dd>
-              </div>
-            </dl>
-          )}
+          {transaction && <TransactionDetails transaction={transaction} />}
           <p className="scenario-help">
             {writer
               ? t(
@@ -498,7 +526,7 @@ export function ContractReader({
             </Button>
           )}
         </section>
-      )}
+      ) : null}
       <Dialog
         open={confirmOpen}
         onOpenChange={(value) => !busy && setConfirmOpen(value)}

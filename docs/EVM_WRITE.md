@@ -107,6 +107,22 @@ Limits: the template picks the first no-argument `view`/`pure` method; edit the
 scenario if a different read method is needed. Every run broadcasts a new
 transaction, and the run dialog warns before execution.
 
+## Pending transactions
+
+If a broadcast transaction is not mined within 60 seconds, or if the receipt
+lookup fails after a successful broadcast, the write result is `pending` with
+the transaction hash retained. It is never reported as a failure that could hide
+a sent transaction.
+
+- `GET /api/evm/transactions/:hash` validates the hash and chain, then reads
+  `eth_getTransactionReceipt`. It never signs or rebroadcasts.
+- The contract panel shows a **Pending** card with the hash, sender/target and a
+  **Check confirmation** button. A confirmed result displays the block and gas.
+- A pending write step marks the run and that step as `pending`, skips later
+  steps, and is not counted as passed.
+- Live check: `0x67551170…fa13b6` returns `success` in block 5742123; an unknown
+  hash returns `pending`.
+
 ## Sample contract
 
 [contracts/Counter.sol](../contracts/Counter.sol) is a minimal counter compiled
@@ -146,7 +162,7 @@ writes).
 
 ## Verification
 
-- `npm test`: 11 files, 47 tests pass, including 6 new write tests
+- `npm test`: 12 files, 51 tests pass, including 6 new write tests
   (confirmation gate, mutability and argument validation, signing/broadcast,
   wrong chain, revert, pending-on-lookup-failure, public signer endpoint, no key
   in input).

@@ -11,6 +11,7 @@ import { api } from '../api/client';
 import { useI18n } from '../i18n';
 import { Button } from './ui/button';
 import { Dialog } from './ui/dialog';
+import { TransactionCheck } from './TransactionCheck';
 
 type Draft = Omit<ScenarioStep, 'input' | 'assertion'> & {
   inputText: string;
@@ -296,6 +297,13 @@ export function ScenarioEditor({
                     )}
                   </code>
                 </p>
+              ) : null}
+              {step.status === 'pending' && step.execution?.output.transaction ? (
+                <TransactionCheck
+                  hash={String(
+                    (step.execution.output.transaction as Record<string, unknown>).hash ?? ''
+                  )}
+                />
               ) : null}
               {step.execution && (
                 <details className="raw-response">

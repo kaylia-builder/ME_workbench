@@ -3422,3 +3422,35 @@ h1 {
     flex-direction: column;
   }
 }
+
+/* Pending transactions */
+.pending-result {
+  border: 1px solid #6f5d32;
+  background: #1c1912;
+}
+.pending-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.pending-head h3 {
+  margin: 0;
+  color: #e2cf98;
+}
+.tx-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.tx-check p {
+  margin: 0;
+  font-size: 12px;
+}
+.step-result.pending {
+  border-color: #6f5d32;
+  background: #1c1912;
+}

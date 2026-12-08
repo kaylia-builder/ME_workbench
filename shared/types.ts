@@ -47,7 +47,7 @@ export interface TransferDocument {
 }
 export interface StepResult {
   stepId: string;
-  status: 'passed' | 'failed' | 'error' | 'skipped';
+  status: 'passed' | 'failed' | 'error' | 'skipped' | 'pending';
   execution?: Execution;
   assertion?: AssertionResult;
   resolvedAssertion?: Assertion;
@@ -75,7 +75,7 @@ export interface TestRun {
   testId: string;
   snapshot: SavedTest;
   execution: Execution;
-  status: 'passed' | 'failed' | 'error';
+  status: 'passed' | 'failed' | 'error' | 'pending';
   assertion: AssertionResult;
   createdAt: string;
 }

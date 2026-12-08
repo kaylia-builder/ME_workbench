@@ -5,6 +5,7 @@ import { compareRuns, type RunComparison } from '../lib/compare';
 import { api } from '../api/client';
 import { useI18n } from '../i18n';
 import { Button } from './ui/button';
+import { TransactionCheck } from './TransactionCheck';
 
 const PAGE = 20;
 const label = (status: string) => status[0].toUpperCase() + status.slice(1);
@@ -289,6 +290,9 @@ function RunReport({
                 </>
               )}
               {transaction && <Transaction transaction={transaction} />}
+              {step.status === 'pending' && transaction?.hash ? (
+                <TransactionCheck hash={String(transaction.hash)} />
+              ) : null}
               {step.execution && (
                 <details className="raw-response">
                   <summary>{t('Inspect execution response')}</summary>
@@ -336,6 +340,9 @@ function RunReport({
           {executionTransaction(run.execution) && (
             <Transaction transaction={executionTransaction(run.execution)!} />
           )}
+          {run.status === 'pending' && executionTransaction(run.execution)?.hash ? (
+            <TransactionCheck hash={String(executionTransaction(run.execution)!.hash)} />
+          ) : null}
           <details className="raw-response">
             <summary>{t('Inspect execution response')}</summary>
             <pre>

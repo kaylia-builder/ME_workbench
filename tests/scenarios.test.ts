@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../server/app';
 import { FileStore } from '../server/storage/store';
-import { validateSteps } from '../server/runner/scenarios';
-import type { ScenarioStep } from '../shared/types';
+import { runScenario, validateSteps } from '../server/runner/scenarios';
+import type { Execution, SavedTest, ScenarioStep } from '../shared/types';
 
 const steps = (): ScenarioStep[] => [
   {
@@ -32,6 +32,38 @@ const steps = (): ScenarioStep[] => [
   },
 ];
 describe('multi-step scenarios', () => {
+  it('marks a pending transaction as pending and skips dependent steps', async () => {
+    const list = steps();
+    const test: SavedTest = {
+      id: 'pending-scenario',
+      name: 'Pending write',
+      operation: 'counter.set',
+      input: list[0].input,
+      assertion: list[0].assertion,
+      steps: list,
+      createdAt: '2026-12-09T00:00:00.000Z',
+    };
+    const pending: Execution = {
+      id: 'pending-execution',
+      mode: 'demo',
+      operation: 'counter.set',
+      input: { value: 7 },
+      output: {},
+      status: 'pending',
+      durationMs: 1,
+      createdAt: '2026-12-09T00:00:00.000Z',
+    };
+    let calls = 0;
+    const run = await runScenario(test, async () => {
+      calls++;
+      return pending;
+    });
+    expect(run.status).toBe('pending');
+    expect(run.steps?.map((step) => step.status)).toEqual(['pending', 'skipped', 'skipped']);
+    expect(calls).toBe(1);
+    expect(run.assertion.message).toBe('Transaction is pending confirmation.');
+  });
+
   it('rejects duplicate IDs, mixed networks, forward and unsafe references before execution', () => {
     const forward = steps();
     forward[0].input = { value: { $ref: 'step2.result.value' } };
