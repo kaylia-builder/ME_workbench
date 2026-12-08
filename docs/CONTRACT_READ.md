@@ -2,6 +2,8 @@
 
 Implemented December 3, 2026. The contract reader connects ABI-based queries to the existing save → rerun → assertion → export/import workflow. No test tokens, wallet, signing, deployment, or broadcast are needed for a read. A deployed contract address is required.
 
+A separate `me.evm.write` path now signs one confirmed state-changing call with a dedicated server-side test account. It still requires no browser wallet or private-key import. See [Signed EVM writes](EVM_WRITE.md) for setup, safety rules and live transaction evidence.
+
 ## Use it
 
 1. Open Workbench and choose **Read a contract**, or select `me.evm.read` from the desktop operations list / advanced mobile selector.
@@ -32,4 +34,4 @@ ABI parsing, encoding, and decoding use [ethers v6 Interface](https://docs.ether
 - TypeScript/production build and 28 unit/API tests passed. New coverage includes ABI overload filtering, state-changing-method rejection, invalid addresses/arguments, wrong chain, empty code, revert/decode errors, pinned block numbers, uint256 precision, fresh reruns, portable definitions, and EVM/Hub scenario separation.
 - New desktop/phone browser checks cover ABI file import, generated parameters, query output, Save as Test, rerun, export, reload, and all five languages at 320px. Query and run outputs in these browser tests are explicitly intercepted fixtures. Backend adapter/API behavior is separately exercised with an injected RPC fetcher.
 - December 3 live connectivity check: the official EVM endpoint returned `eth_chainId = 0x190` (400). A live successful contract read is **not yet verified**: no deployed sample contract address has been confirmed. This is not a live query/deployment certification.
-- Desktop and phone screenshots were visually reviewed. Physical devices, Safari, wallet signing, native MEC balances, contract writes/deployment, source verification, and public deployment remain outside this increment. The generic marketing-page design gate remains inactive as previously documented.
+- Desktop and phone screenshots were visually reviewed. Physical devices, Safari, browser-wallet signing, native MEC balances, a deployment UI, source verification, and public deployment remain outside this increment. Signed contract writes are documented separately in [EVM_WRITE.md](EVM_WRITE.md). The generic marketing-page design gate remains inactive as previously documented.

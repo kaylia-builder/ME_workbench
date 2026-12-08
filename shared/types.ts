@@ -1,7 +1,17 @@
 export type Operation =
-  'counter.get' | 'counter.set' | 'network.status' | 'me.status' | 'me.block' | 'me.evm.read';
+  | 'counter.get'
+  | 'counter.set'
+  | 'network.status'
+  | 'me.status'
+  | 'me.block'
+  | 'me.evm.read'
+  | 'me.evm.write';
 export const networkForOperation = (op: Operation) =>
-  op === 'me.evm.read' ? 'me-evm-400' : op.startsWith('me.') ? 'mechain_400-1' : 'local-demo';
+  op === 'me.evm.read' || op === 'me.evm.write'
+    ? 'me-evm-400'
+    : op.startsWith('me.')
+      ? 'mechain_400-1'
+      : 'local-demo';
 export type AssertionOperator = 'equals' | 'exists';
 export interface Assertion {
   path: string;
@@ -49,7 +59,7 @@ export interface Execution {
   operation: Operation;
   input: Record<string, unknown>;
   output: Record<string, unknown>;
-  status: 'success' | 'error';
+  status: 'success' | 'error' | 'pending';
   durationMs: number;
   createdAt: string;
   error?: string;

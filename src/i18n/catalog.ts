@@ -372,6 +372,37 @@ Set a value in the local demo. This does not send a blockchain transaction.|修�
 Inspect the local simulator metadata. No ME node is connected.|查看本地模拟器信息，此操作不连接 ME 节点。|Inspecione os metadados locais. Não liga a um nó ME.|Inspecciona los metadatos locales. No conecta a un nodo ME.|Lokale Simulator-Metadaten prüfen. Verbindet sich nicht mit einem ME-Knoten.
 Query the official ME testnet node. result.value is the verified chain ID; height changes as blocks are produced.|查询官方 ME 测试网节点。result.value 为已验证链标识；height 随出块变化。|Consulte o nó oficial ME. result.value é o ID verificado; height muda com os blocos.|Consulta el nodo oficial ME. result.value es el ID verificado; height cambia con los bloques.|Offiziellen ME-Testnetzknoten abfragen. result.value ist die geprüfte Chain-ID; height ändert sich mit neuen Blöcken.
 Read a block from the official ME testnet. Pin height for a repeatable hash assertion.|读取官方 ME 测试网区块，固定 height 可重复检查哈希。|Leia um bloco da rede ME. Fixe height para verificar o hash repetidamente.|Lee un bloque de la red ME. Fija height para verificar su hash repetidamente.|Block aus dem ME-Testnetz lesen. height für wiederholbare Hash-Prüfungen festlegen.
+Write to a deployed contract|写入已部署合约|Escrever num contrato implantado|Escribir en un contrato desplegado|In bereitgestellten Vertrag schreiben
+Write to contract|写入合约|Escrever no contrato|Escribir en el contrato|In Vertrag schreiben
+Read methods|查询方法|Métodos de leitura|Métodos de lectura|Lesemethoden
+Write methods|写入方法|Métodos de escrita|Métodos de escritura|Schreibmethoden
+Contract mode|合约模式|Modo do contrato|Modo de contrato|Vertragsmodus
+Signing account|签名账户|Conta de assinatura|Cuenta de firma|Signierkonto
+Transaction hash|交易哈希|Hash da transação|Hash de transacción|Transaktionshash
+Gas used|已用 Gas|Gas utilizado|Gas usado|Verbrauchtes Gas
+Arguments|参数|Argumentos|Argumentos|Argumente
+Block|区块|Bloco|Bloque|Block
+Not configured|未配置|Não configurado|No configurado|Nicht konfiguriert
+Write method|写入方法|Método de escrita|Método de escritura|Schreibmethode
+Write result|写入结果|Resultado da escrita|Resultado de escritura|Schreibergebnis
+Confirm contract write|确认合约写入|Confirmar escrita no contrato|Confirmar escritura en contrato|Vertragsschreiben bestätigen
+Confirm and write|确认并写入|Confirmar e escrever|Confirmar y escribir|Bestätigen und schreiben
+ME EVM testnet · chain ID 400. A write is a real transaction signed by the server test account. It cannot be undone.|ME EVM 测试网 · 链 ID 400。写入是由服务端测试账户签名的真实交易，且无法撤销。|ME EVM · Rede 400. A escrita é uma transação real assinada pela conta de teste do servidor e não pode ser anulada.|ME EVM · Red 400. La escritura es una transacción real firmada por la cuenta de prueba del servidor y no se puede deshacer.|ME EVM · Netzwerk 400. Ein Schreiben ist eine echte, vom Testkonto des Servers signierte Transaktion und kann nicht rückgängig gemacht werden.
+Only state-changing methods are listed. The server signs with the test account shown below.|仅列出状态变更方法，服务端使用下方测试账户签名。|Apenas métodos que alteram estado. O servidor assina com a conta de teste abaixo.|Solo métodos que cambian estado. El servidor firma con la cuenta de prueba indicada.|Nur zustandsändernde Methoden. Der Server signiert mit dem unten genannten Testkonto.
+No signing account is configured on the server.|服务端未配置签名账户。|Nenhuma conta de assinatura está configurada no servidor.|No hay una cuenta de firma configurada en el servidor.|Auf dem Server ist kein Signierkonto konfiguriert.
+This sends a real transaction on the ME EVM testnet and cannot be undone.|这会在 ME EVM 测试网发送真实交易，且无法撤销。|Isto envia uma transação real na rede ME EVM e não pode ser anulada.|Esto envía una transacción real en la red ME EVM y no se puede deshacer.|Dies sendet eine echte Transaktion im ME-EVM-Testnetz und kann nicht rückgängig gemacht werden.
+The write succeeded only if the status above is success. Read the contract again to check the stored value.|仅当上方状态为 success 时写入成功；请再次读取合约确认存储值。|A escrita só teve êxito se o estado acima for success. Leia o contrato novamente para verificar o valor.|La escritura solo tuvo éxito si el estado superior es success. Vuelve a leer el contrato para comprobar el valor.|Das Schreiben war nur erfolgreich, wenn der Status oben success ist. Vertrag erneut lesen, um den Wert zu prüfen.
+ABI must contain a callable function.|ABI 必须包含可调用方法。|A ABI deve conter uma função invocável.|La ABI debe contener una función invocable.|Die ABI muss eine aufrufbare Funktion enthalten.
+Only view and pure methods are listed.|仅列出 view 和 pure 方法。|Apenas métodos view e pure.|Solo métodos view y pure.|Nur view- und pure-Methoden.
+ME EVM testnet · chain ID 400.|ME EVM 测试网 · 链 ID 400。|ME EVM · Rede 400.|ME EVM · Red 400.|ME EVM · Netzwerk 400.
+Queries and confirmed writes use ME EVM chain ID 400. The server signs with its test account.|查询和已确认的写入使用 ME EVM 链 ID 400，由服务端测试账户签名。|Consultas e escritas confirmadas usam a rede ME EVM 400. O servidor assina com a conta de teste.|Las consultas y escrituras confirmadas usan la red ME EVM 400. El servidor firma con su cuenta de prueba.|Abfragen und bestätigte Schreibvorgänge nutzen ME EVM 400. Der Server signiert mit seinem Testkonto.
+Official ME EVM testnet|官方 ME EVM 测试网|Rede ME EVM oficial|Red ME EVM oficial|Offizielles ME-EVM-Testnetz
+ME EVM adapter|ME EVM 适配器|Adaptador ME EVM|Adaptador ME EVM|ME-EVM-Adapter
+Testnet only|仅测试网|Apenas rede de testes|Solo red de pruebas|Nur Testnetz
+Queries and confirmed writes verify EVM chain ID 400. The signing key stays on the server.|查询和已确认的写入都会校验 EVM 链 ID 400，私钥仅保存在服务端。|Consultas e escritas confirmadas verificam a rede EVM 400. A chave de assinatura fica no servidor.|Las consultas y escrituras confirmadas verifican la red EVM 400. La clave de firma permanece en el servidor.|Abfragen und bestätigte Schreibvorgänge prüfen EVM 400. Der Signierschlüssel bleibt auf dem Server.
+EVM 400 · testnet|EVM 400 · 测试网|EVM 400 · rede de testes|EVM 400 · red de pruebas|EVM 400 · Testnetz
+Running this test signs and broadcasts a new ME EVM transaction each time.|每次运行此测试都会签名并广播一笔新的 ME EVM 交易。|Cada execução assina e transmite uma nova transação ME EVM.|Cada ejecución firma y difunde una nueva transacción ME EVM.|Jede Ausführung signiert und überträgt eine neue ME-EVM-Transaktion.
+This run signs and broadcasts ME EVM transactions. They are sent immediately and cannot be undone.|本次运行会签名并广播 ME EVM 交易，立即发送且无法撤销。|Esta execução assina e transmite transações ME EVM. São enviadas imediatamente e não podem ser anuladas.|Esta ejecución firma y difunde transacciones ME EVM. Se envían de inmediato y no se pueden deshacer.|Dieser Lauf signiert und überträgt ME-EVM-Transaktionen. Sie werden sofort gesendet und können nicht rückgängig gemacht werden.
 `;
 
 export const locales = ['en', 'zh-CN', 'pt', 'es', 'de'] as const;

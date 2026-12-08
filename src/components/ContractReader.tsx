@@ -1,10 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FunctionFragment } from 'ethers';
-import { ERC20_READ_ABI, readFunctions, contractInput } from '../../shared/contracts';
+import {
+  ERC20_READ_ABI,
+  contractInput,
+  contractWriteInput,
+  readFunctions,
+  writeFunctions,
+} from '../../shared/contracts';
 import type { Execution } from '../../shared/types';
 import { api } from '../api/client';
 import { useI18n } from '../i18n';
 import { Button } from './ui/button';
+import { Dialog } from './ui/dialog';
+
+type Signer = { configured: boolean; address?: string; networkId?: string };
+type Mode = 'read' | 'write';
 
 export function ContractReader({
   online,
@@ -17,6 +27,9 @@ export function ContractReader({
 }) {
   const { t } = useI18n();
   const [abiText, setAbiText] = useState('');
+  const [mode, setMode] = useState<Mode>('read');
+  const [reads, setReads] = useState<FunctionFragment[]>([]);
+  const [writes, setWrites] = useState<FunctionFragment[]>([]);
   const [functions, setFunctions] = useState<FunctionFragment[]>([]);
   const [signature, setSignature] = useState('');
   const [address, setAddress] = useState('');
@@ -25,11 +38,28 @@ export function ContractReader({
   const [result, setResult] = useState<Execution | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [signer, setSigner] = useState<Signer | null>(null);
+  const [pending, setPending] = useState<Record<string, unknown> | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const fn = functions.find((item) => item.format('sighash') === signature);
+
+  useEffect(() => {
+    void api<Signer>('/signer')
+      .then(setSigner)
+      .catch(() => setSigner(null));
+  }, []);
+
   function choose(item: FunctionFragment) {
     setSignature(item.format('sighash'));
     setArgs(item.inputs.map((param) => (param.type === 'bool' ? 'false' : '')));
     setResult(null);
+  }
+  function applyMode(next: Mode, nextReads = reads, nextWrites = writes) {
+    const list = next === 'write' ? nextWrites : nextReads;
+    setMode(next);
+    setFunctions(list);
+    if (list[0]) choose(list[0]);
+    else setSignature('');
   }
   function load(text = abiText) {
     setError('');
@@ -42,35 +72,60 @@ export function ContractReader({
       } catch {
         throw new Error('Invalid ABI JSON.');
       }
-      const methods = readFunctions(value);
-      setFunctions(methods);
-      choose(methods[0]);
+      let nextReads: FunctionFragment[] = [];
+      let nextWrites: FunctionFragment[] = [];
+      try {
+        nextReads = readFunctions(value);
+      } catch {
+        /* A write-only ABI is valid here. */
+      }
+      try {
+        nextWrites = writeFunctions(value);
+      } catch {
+        /* A read-only ABI is valid here. */
+      }
+      if (!nextReads.length && !nextWrites.length)
+        throw new Error('ABI must contain a callable function.');
+      setReads(nextReads);
+      setWrites(nextWrites);
+      const nextMode: Mode =
+        mode === 'write' && nextWrites.length
+          ? 'write'
+          : nextReads.length
+            ? 'read'
+            : 'write';
+      applyMode(nextMode, nextReads, nextWrites);
     } catch (e) {
       setError((e as Error).message);
     }
   }
+
+  function argumentValues() {
+    if (!fn) throw new Error('Select a contract method.');
+    return fn.inputs.map((param, index) => {
+      if (param.baseType === 'array' || param.baseType === 'tuple') {
+        try {
+          return JSON.parse(args[index]);
+        } catch {
+          throw new Error('Array and tuple arguments must be valid JSON.');
+        }
+      }
+      if (param.type === 'bool') return args[index] === 'true';
+      return param.type === 'string' ? args[index] : args[index].trim();
+    });
+  }
+
   async function query() {
     if (busy || !fn) return;
     setBusy(true);
     setResult(null);
     setError('');
     try {
-      const values = fn.inputs.map((param, index) => {
-        if (param.baseType === 'array' || param.baseType === 'tuple') {
-          try {
-            return JSON.parse(args[index]);
-          } catch {
-            throw new Error('Array and tuple arguments must be valid JSON.');
-          }
-        }
-        if (param.type === 'bool') return args[index] === 'true';
-        return param.type === 'string' ? args[index] : args[index].trim();
-      });
       const input = {
         address: address.trim(),
         abi: [JSON.parse(fn.format('json'))],
         method: signature,
-        args: values,
+        args: argumentValues(),
         ...(height.trim() ? { blockHeight: height.trim() } : {}),
       };
       contractInput(input);
@@ -82,13 +137,65 @@ export function ContractReader({
       setBusy(false);
     }
   }
+
+  function prepareWrite() {
+    if (busy || !fn) return;
+    setError('');
+    try {
+      if (!signer?.configured) throw new Error('No signing account is configured on the server.');
+      const input = {
+        address: address.trim(),
+        abi: [JSON.parse(fn.format('json'))],
+        method: signature,
+        args: argumentValues(),
+        confirm: true,
+      };
+      contractWriteInput(input);
+      setPending(input);
+      setConfirmOpen(true);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function write() {
+    if (busy || !pending) return;
+    setBusy(true);
+    setConfirmOpen(false);
+    setResult(null);
+    setError('');
+    try {
+      setResult(
+        await api<Execution>('/execute', 'POST', { operation: 'me.evm.write', input: pending })
+      );
+      await onUpdated().catch(() => undefined);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+      setPending(null);
+    }
+  }
+
+  const transaction =
+    result?.output.transaction && typeof result.output.transaction === 'object'
+      ? (result.output.transaction as Record<string, unknown>)
+      : null;
+  const writer = mode === 'write';
   return (
-    <section className="contract-reader panel" aria-label={t('Contract query')}>
-      <h2>{t('Read a deployed contract')}</h2>
+    <section
+      className="contract-reader panel"
+      aria-label={writer ? t('Write to a deployed contract') : t('Contract query')}
+    >
+      <h2>{writer ? t('Write to a deployed contract') : t('Read a deployed contract')}</h2>
       <p className="scenario-help">
-        {t(
-          'ME EVM testnet · chain ID 400. Reading needs no wallet or test tokens. An ABI alone does not deploy a contract.'
-        )}
+        {writer
+          ? t(
+              'ME EVM testnet · chain ID 400. A write is a real transaction signed by the server test account. It cannot be undone.'
+            )
+          : t(
+              'ME EVM testnet · chain ID 400. Reading needs no wallet or test tokens. An ABI alone does not deploy a contract.'
+            )}
       </p>
       <fieldset className="transfer-fields" disabled={busy}>
         <label className="field">
@@ -145,11 +252,45 @@ export function ContractReader({
             {t('Use ERC20 read methods')}
           </Button>
         </div>
+        {Boolean(reads.length || writes.length) && (
+          <div className="contract-mode" role="tablist" aria-label={t('Contract mode')}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!writer}
+              className={!writer ? 'selected' : ''}
+              disabled={!reads.length}
+              onClick={() => applyMode('read')}
+            >
+              {t('Read methods')} · {reads.length}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={writer}
+              className={writer ? 'selected' : ''}
+              disabled={!writes.length}
+              onClick={() => applyMode('write')}
+            >
+              {t('Write methods')} · {writes.length}
+            </button>
+          </div>
+        )}
         {fn && (
           <div className="contract-methods">
             <p className="scenario-help">
-              {t('Only view and pure methods are listed. State-changing methods are unavailable.')}
+              {writer
+                ? t(
+                    'Only state-changing methods are listed. The server signs with the test account shown below.'
+                  )
+                : t('Only view and pure methods are listed.')}
             </p>
+            {writer && (
+              <p className="contract-signer">
+                {t('Signing account')}:{' '}
+                <code>{signer?.configured ? signer.address : t('Not configured')}</code>
+              </p>
+            )}
             <label className="field">
               {t('Contract address')}
               <input
@@ -164,7 +305,7 @@ export function ContractReader({
               />
             </label>
             <label className="field">
-              {t('Read method')}
+              {writer ? t('Write method') : t('Read method')}
               <select
                 value={signature}
                 onChange={(event) =>
@@ -208,24 +349,36 @@ export function ContractReader({
                 )}
               </label>
             ))}
-            <label className="field">
-              {t('Block height (optional)')}
-              <input
-                value={height}
-                placeholder={t('Latest block')}
-                inputMode="numeric"
-                onChange={(event) => {
-                  setHeight(event.target.value);
-                  setResult(null);
-                }}
-              />
-            </label>
-            <Button disabled={!online || !address.trim() || busy} onClick={() => void query()}>
-              {busy ? t('Executing…') : t('Query contract')}
+            {!writer && (
+              <label className="field">
+                {t('Block height (optional)')}
+                <input
+                  value={height}
+                  placeholder={t('Latest block')}
+                  inputMode="numeric"
+                  onChange={(event) => {
+                    setHeight(event.target.value);
+                    setResult(null);
+                  }}
+                />
+              </label>
+            )}
+            <Button
+              disabled={
+                !online || !address.trim() || busy || (writer && !signer?.configured)
+              }
+              onClick={() => (writer ? prepareWrite() : void query())}
+            >
+              {busy ? t('Executing…') : writer ? t('Write to contract') : t('Query contract')}
             </Button>
             {!online && (
               <p className="field-error">
                 {t('The workspace API is disconnected. Reconnect before checking the network.')}
+              </p>
+            )}
+            {writer && signer && !signer.configured && (
+              <p className="field-error">
+                {t('No signing account is configured on the server.')}
               </p>
             )}
           </div>
@@ -238,14 +391,40 @@ export function ContractReader({
       )}
       {result && (
         <section className="contract-result" aria-label={t('Contract result')}>
-          <h3>{t('Contract result')}</h3>
+          <h3>{writer ? t('Write result') : t('Contract result')}</h3>
           <pre>
             {JSON.stringify((result.output.result as Record<string, unknown>).value, null, 2)}
           </pre>
+          {transaction && (
+            <dl className="transaction-details">
+              <div>
+                <dt>{t('Transaction hash')}</dt>
+                <dd>
+                  <code>{String(transaction.hash)}</code>
+                </dd>
+              </div>
+              <div>
+                <dt>{t('Block')}</dt>
+                <dd>
+                  <code>{String(transaction.blockNumber ?? '—')}</code>
+                </dd>
+              </div>
+              <div>
+                <dt>{t('Gas used')}</dt>
+                <dd>
+                  <code>{String(transaction.gasUsed ?? '—')}</code>
+                </dd>
+              </div>
+            </dl>
+          )}
           <p className="scenario-help">
-            {t('Block height')}:{' '}
-            {String((result.output.result as Record<string, unknown>).blockHeight)} ·{' '}
-            {result.durationMs} ms
+            {writer
+              ? t(
+                  'The write succeeded only if the status above is success. Read the contract again to check the stored value.'
+                )
+              : `${t('Block height')}: ${String(
+                  (result.output.result as Record<string, unknown>).blockHeight
+                )} · ${result.durationMs} ms`}
           </p>
           <details className="raw-response">
             <summary>{t('View raw response')}</summary>
@@ -254,6 +433,53 @@ export function ContractReader({
           <Button onClick={() => onSave(result)}>{t('Save as Test')}</Button>
         </section>
       )}
+      <Dialog
+        open={confirmOpen}
+        onOpenChange={(value) => !busy && setConfirmOpen(value)}
+        title={t('Confirm contract write')}
+        description={t(
+          'This sends a real transaction on the ME EVM testnet and cannot be undone.'
+        )}
+      >
+        <dl className="transaction-details">
+          <div>
+            <dt>{t('Network')}</dt>
+            <dd>ME EVM · 400</dd>
+          </div>
+          <div>
+            <dt>{t('Contract address')}</dt>
+            <dd>
+              <code>{address}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>{t('Write method')}</dt>
+            <dd>
+              <code>{signature}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>{t('Arguments')}</dt>
+            <dd>
+              <code>{JSON.stringify(args)}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>{t('Signing account')}</dt>
+            <dd>
+              <code>{signer?.address}</code>
+            </dd>
+          </div>
+        </dl>
+        <div className="dialog-actions">
+          <Button variant="secondary" disabled={busy} onClick={() => setConfirmOpen(false)}>
+            {t('Cancel')}
+          </Button>
+          <Button disabled={busy} onClick={() => void write()}>
+            {busy ? t('Executing…') : t('Confirm and write')}
+          </Button>
+        </div>
+      </Dialog>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import { networkForOperation } from '../shared/types.js';
-import { executeContract } from './chain/evm.js';
-import { contractInput } from '../shared/contracts.js';
+import { executeContract, executeContractWrite } from './chain/evm.js';
+import { contractInput, contractWriteInput } from '../shared/contracts.js';
 import Fastify from 'fastify';
 import { runScenario, validateSteps } from './runner/scenarios.js';
 import { randomUUID } from 'node:crypto';
@@ -13,6 +13,9 @@ import { evaluateAssertion } from './runner/assertions.js';
 import { parseTransfer, exportTransfer, importedTest } from './transfer.js';
 import type { TestRun } from '../shared/types.js';
 import { acceptsToken, validateAccessToken } from './access.js';
+import { signerInfo } from './chain/signer.js';
+import { EVM_NETWORK } from '../shared/contracts.js';
+import type { Wallet } from 'ethers';
 
 const operation = z.enum([
   'counter.get',
@@ -21,6 +24,7 @@ const operation = z.enum([
   'me.status',
   'me.block',
   'me.evm.read',
+  'me.evm.write',
 ]);
 const requestSchema = z.object({ operation, input: z.record(z.string(), z.unknown()) }).strict();
 const testSchema = requestSchema.extend({
@@ -56,7 +60,8 @@ const scenarioSchema = z
 export function createApp(
   store = new FileStore(),
   fetcher: Fetcher = fetch,
-  access: { token?: string } = {}
+  access: { token?: string } = {},
+  signer?: Wallet
 ) {
   if (access.token) validateAccessToken(access.token);
   const app = Fastify({ logger: false, bodyLimit: 64 * 1024 });
@@ -85,14 +90,22 @@ export function createApp(
           : 'Request failed.';
     reply.code(error instanceof z.ZodError ? 400 : 500).send({ error: message });
   });
+  let writeQueue: Promise<unknown> = Promise.resolve();
+  const serializeWrite = <T>(run: () => Promise<T>): Promise<T> => {
+    const next = writeQueue.then(run, run);
+    writeQueue = next.catch(() => undefined);
+    return next;
+  };
   const perform = async (
     op: import('../shared/types.js').Operation,
     input: Record<string, unknown>
   ): Promise<Execution> => {
     if (isME(op)) {
-      const execution = await (op === 'me.evm.read'
-        ? executeContract(input, fetcher)
-        : executeME(op, input, fetcher));
+      const execution = await (op === 'me.evm.write'
+        ? serializeWrite(() => executeContractWrite(input, fetcher, signer))
+        : op === 'me.evm.read'
+          ? executeContract(input, fetcher)
+          : executeME(op, input, fetcher));
       await store.update((state) => {
         state.executions.unshift(execution);
       });
@@ -157,6 +170,13 @@ export function createApp(
     version: '0.2.0',
     availableNetwork: ME,
   }));
+  // The public address may be shown; the private key never leaves the process.
+  app.get('/api/signer', async () => {
+    const info = signer
+      ? { address: signer.address, networkId: EVM_NETWORK }
+      : signerInfo();
+    return { configured: Boolean(info), ...info };
+  });
   app.get('/api/workspace', async () => store.read());
   app.get<{ Params: { id: string } }>('/api/tests/:id/export', async (request, reply) => {
     const test = (await store.read()).tests.find((item) => item.id === request.params.id);
@@ -199,6 +219,13 @@ export function createApp(
     if (parsed.operation === 'me.evm.read') {
       try {
         contractInput(parsed.input);
+      } catch (error) {
+        return reply.code(400).send({ error: (error as Error).message });
+      }
+    }
+    if (parsed.operation === 'me.evm.write') {
+      try {
+        contractWriteInput(parsed.input);
       } catch (error) {
         return reply.code(400).send({ error: (error as Error).message });
       }

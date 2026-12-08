@@ -1,17 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import { contractInput, EVM_NETWORK } from '../../shared/contracts.js';
+import { contractInput, contractWriteInput, EVM_NETWORK } from '../../shared/contracts.js';
 import type { Execution } from '../../shared/types.js';
 import type { Fetcher } from './me.js';
+import { requireSigner } from './signer.js';
+import type { Wallet } from 'ethers';
 
 export const EVM_RPC = 'http://118.175.0.249:8545';
-export async function executeContract(
-  input: Record<string, unknown>,
-  fetcher: Fetcher = fetch
-): Promise<Execution> {
-  const started = performance.now();
-  const query = contractInput(input);
+
+function evmRpc(fetcher: Fetcher = fetch) {
   let id = 0;
-  const rpc = async (method: string, params: unknown[]) => {
+  return async (method: string, params: unknown[]) => {
     const requestId = ++id;
     const response = await fetcher(EVM_RPC, {
       method: 'POST',
@@ -31,6 +29,15 @@ export async function executeContract(
     if (!Object.hasOwn(body, 'result')) throw new Error('Invalid EVM RPC response.');
     return body.result;
   };
+}
+
+export async function executeContract(
+  input: Record<string, unknown>,
+  fetcher: Fetcher = fetch
+): Promise<Execution> {
+  const started = performance.now();
+  const query = contractInput(input);
+  const rpc = evmRpc(fetcher);
   if (BigInt(await rpc('eth_chainId', [])) !== 400n)
     throw new Error('Expected ME EVM testnet chain ID 400.');
   const block = await rpc('eth_getBlockByNumber', [
@@ -76,6 +83,141 @@ export async function executeContract(
     },
     status: 'success',
     durationMs: Math.round(performance.now() - started),
+    createdAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Signs and broadcasts one state-changing contract call on ME EVM testnet.
+ * The signing key stays in the server process; the input must carry
+ * confirm:true so a request cannot be turned into a transaction silently.
+ */
+export async function executeContractWrite(
+  input: Record<string, unknown>,
+  fetcher: Fetcher = fetch,
+  signer?: Wallet | null
+): Promise<Execution> {
+  const started = performance.now();
+  const query = contractWriteInput(input);
+  const wallet = signer ?? requireSigner();
+  const rpc = evmRpc(fetcher);
+  if (BigInt(await rpc('eth_chainId', [])) !== 400n)
+    throw new Error('Expected ME EVM testnet chain ID 400.');
+  const code = await rpc('eth_getCode', [query.address, 'latest']);
+  if (typeof code !== 'string' || !/^0x(?:[0-9a-f]{2})+$/i.test(code))
+    throw new Error('No contract bytecode at this address.');
+  const from = wallet.address;
+  const nonce = Number(BigInt(await rpc('eth_getTransactionCount', [from, 'pending'])));
+  const estimate = BigInt(
+    await rpc('eth_estimateGas', [{ from, to: query.address, data: query.data }])
+  );
+  const gasLimit = estimate + estimate / 5n;
+  const latest = await rpc('eth_getBlockByNumber', ['latest', false]);
+  const baseFee = BigInt(latest?.baseFeePerGas ?? '0x0');
+  const gasPrice = BigInt(await rpc('eth_gasPrice', []));
+  const maxFeePerGas = baseFee > 0n ? baseFee * 2n : gasPrice > 0n ? gasPrice : 1n;
+  const tx = {
+    to: query.address,
+    data: query.data,
+    nonce,
+    gasLimit,
+    maxFeePerGas,
+    maxPriorityFeePerGas: 0n,
+    value: 0n,
+    chainId: 400,
+    type: 2,
+  };
+  const raw = await wallet.signTransaction(tx);
+  const hash = await rpc('eth_sendRawTransaction', [raw]);
+  if (typeof hash !== 'string' || !/^0x[0-9a-f]{64}$/i.test(hash))
+    throw new Error('The EVM node did not return a transaction hash.');
+
+  const deadline = Date.now() + 60_000;
+  let receipt: any;
+  while (Date.now() < deadline) {
+    receipt = await rpc('eth_getTransactionReceipt', [hash]);
+    if (receipt) break;
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+  }
+  const durationMs = Math.round(performance.now() - started);
+  const common = {
+    transactionHash: hash,
+    from,
+    to: query.address,
+    method: query.fn.format('sighash'),
+    chainId: '400',
+  };
+  if (!receipt) {
+    return {
+      id: randomUUID(),
+      operation: 'me.evm.write',
+      mode: 'me-testnet',
+      networkId: EVM_NETWORK,
+      input,
+      output: {
+        result: { value: 'pending', ...common },
+        transaction: { hash, status: 'pending', nonce },
+        source: { rpc: EVM_RPC },
+        environment: EVM_NETWORK,
+      },
+      status: 'pending',
+      durationMs,
+      createdAt: new Date().toISOString(),
+    };
+  }
+  const success = receipt.status === '0x1' || receipt.status === 1;
+  if (!success) {
+    return {
+      id: randomUUID(),
+      operation: 'me.evm.write',
+      mode: 'me-testnet',
+      networkId: EVM_NETWORK,
+      input,
+      output: {
+        result: { value: 'failed', ...common, blockNumber: receipt.blockNumber },
+        transaction: {
+          hash,
+          status: 'failed',
+          nonce,
+          blockNumber: BigInt(receipt.blockNumber).toString(),
+          gasUsed: BigInt(receipt.gasUsed ?? '0x0').toString(),
+        },
+        source: { rpc: EVM_RPC },
+        environment: EVM_NETWORK,
+      },
+      status: 'error',
+      durationMs,
+      createdAt: new Date().toISOString(),
+      error: 'The transaction was mined but reverted.',
+    };
+  }
+  return {
+    id: randomUUID(),
+    operation: 'me.evm.write',
+    mode: 'me-testnet',
+    networkId: EVM_NETWORK,
+    input,
+    output: {
+      result: {
+        value: 'success',
+        ...common,
+        blockNumber: BigInt(receipt.blockNumber).toString(),
+        blockHash: receipt.blockHash,
+        gasUsed: BigInt(receipt.gasUsed ?? '0x0').toString(),
+      },
+      transaction: {
+        hash,
+        status: 'success',
+        nonce,
+        blockNumber: BigInt(receipt.blockNumber).toString(),
+        blockHash: receipt.blockHash,
+        gasUsed: BigInt(receipt.gasUsed ?? '0x0').toString(),
+      },
+      source: { rpc: EVM_RPC },
+      environment: EVM_NETWORK,
+    },
+    status: 'success',
+    durationMs,
     createdAt: new Date().toISOString(),
   };
 }

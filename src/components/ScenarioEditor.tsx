@@ -46,6 +46,7 @@ export function ScenarioEditor({
     setError('');
   }, [test]);
   const real = test.operation.startsWith('me.');
+  const hasWrite = steps.some((step) => step.operation === 'me.evm.write');
   const allowed = operations.filter(
     (op) => networkForOperation(op.id) === networkForOperation(test.operation)
   );
@@ -303,9 +304,15 @@ export function ScenarioEditor({
         open={confirm}
         onOpenChange={(value) => !busy && setConfirm(value)}
         title={t('Run scenario')}
-        description={t(
-          'All steps run again. Local writes change the demo counter and cannot be rolled back automatically. ME steps are read-only.'
-        )}
+        description={
+          hasWrite
+            ? t(
+                'This run signs and broadcasts ME EVM transactions. They are sent immediately and cannot be undone.'
+              )
+            : t(
+                'All steps run again. Local writes change the demo counter and cannot be rolled back automatically. ME steps are read-only.'
+              )
+        }
       >
         <p>
           {t('Steps')}: {steps.length} · {real ? t('ME testnet') : t('Local demo')}

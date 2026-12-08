@@ -1,5 +1,5 @@
 import { networkForOperation } from '../shared/types.js';
-import { contractInput } from '../shared/contracts.js';
+import { contractInput, contractWriteInput } from '../shared/contracts.js';
 import { z } from 'zod';
 import type { SavedTest, ScenarioStep } from '../shared/types.js';
 import { validateSteps } from './runner/scenarios.js';
@@ -29,6 +29,7 @@ const step = z
       'me.status',
       'me.block',
       'me.evm.read',
+      'me.evm.write',
     ]),
     input: z.record(z.string(), z.unknown()),
     assertion,
@@ -99,6 +100,10 @@ export function parseTransfer(value: unknown) {
       throw new Error('Invalid response path.');
     if (item.operation === 'me.evm.read') {
       contractInput(item.input, true);
+      continue;
+    }
+    if (item.operation === 'me.evm.write') {
+      contractWriteInput(item.input, true);
       continue;
     }
     const input =

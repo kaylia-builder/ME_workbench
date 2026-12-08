@@ -645,7 +645,7 @@ export default function App() {
               {environmentName}
               <small>
                 {evmMode
-                  ? t('Read-only · EVM 400')
+                  ? t('EVM 400 · testnet')
                   : realMode
                     ? t('Read-only · mechain_400-1')
                     : t('Simulated counter')}
@@ -728,11 +728,11 @@ export default function App() {
               {realMode ? (
                 <>
                   <strong>
-                    {evmMode ? t('ME EVM testnet · read-only.') : t('ME testnet · read-only.')}
+                    {evmMode ? t('ME EVM testnet · chain ID 400.') : t('ME testnet · read-only.')}
                   </strong>{' '}
                   {t(
                     evmMode
-                      ? 'Queries verify EVM chain ID 400. No signing or transactions.'
+                      ? 'Queries and confirmed writes use ME EVM chain ID 400. The server signs with its test account.'
                       : 'Queries use official nodes and verify mechain_400-1. No wallet or transaction signing.'
                   )}{' '}
                 </>
@@ -928,9 +928,11 @@ export default function App() {
                             </dd>
                             <dt>{t('Execution')}</dt>
                             <dd>
-                              {realMode
-                                ? t('Official ME testnet, read-only')
-                                : t('Local simulator only')}
+                              {evmMode
+                                ? t('Official ME EVM testnet')
+                                : realMode
+                                  ? t('Official ME testnet, read-only')
+                                  : t('Local simulator only')}
                             </dd>
                           </dl>
                         </div>
@@ -1285,6 +1287,13 @@ export default function App() {
                               <ShieldCheck size={15} />{' '}
                               {t('Assertions evaluate the actual response from each run.')}{' '}
                             </div>
+                            {selected.operation === 'me.evm.write' && (
+                              <p className="scenario-help">
+                                {t(
+                                  'Running this test signs and broadcasts a new ME EVM transaction each time.'
+                                )}
+                              </p>
+                            )}
                             <div className="test-editor-actions">
                               <Button
                                 variant="secondary"
@@ -1402,12 +1411,16 @@ export default function App() {
           </button>
           <span className="statusbar-mode">
             <span />
-            {realMode ? t('ME read-only adapter') : t('Demo adapter')}
+            {evmMode
+              ? t('ME EVM adapter')
+              : realMode
+                ? t('ME read-only adapter')
+                : t('Demo adapter')}
             <span className="statusbar-separator">·</span>
             {t('Local storage')}{' '}
           </span>
           <span className="statusbar-right">
-            <ShieldCheck size={13} /> {t('No live transactions')}
+            <ShieldCheck size={13} /> {realMode ? t('Testnet only') : t('No live transactions')}
             <span className="statusbar-separator">·</span>v0.1.0
           </span>
         </footer>
@@ -1512,7 +1525,9 @@ export default function App() {
         </div>
         <p className="environment-explainer">
           {evmMode
-            ? t('Queries verify EVM chain ID 400. No signing or transactions.')
+            ? t(
+                'Queries and confirmed writes verify EVM chain ID 400. The signing key stays on the server.'
+              )
             : realMode
               ? t(
                   'Each query verifies the chain ID. Last successful query is historical evidence, not a live connection guarantee. No signing or balance query is enabled.'

@@ -240,6 +240,68 @@ html[data-native='true'] .toast {
 .contract-methods > p {
   margin-bottom: 20px;
 }
+.contract-mode {
+  display: flex;
+  gap: 6px;
+  margin: 18px 0 4px;
+  border-bottom: 1px solid var(--border);
+}
+.contract-mode button {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: #8e8e8e;
+  font-size: 11px;
+  padding: 8px 10px 9px;
+  cursor: pointer;
+}
+.contract-mode button:hover:not(:disabled) {
+  color: #d7d7d7;
+}
+.contract-mode button.selected {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+.contract-mode button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.contract-signer {
+  font-size: 11px;
+  color: #a8a8a8;
+  overflow-wrap: anywhere;
+}
+.contract-signer code {
+  color: #d5e2bd;
+}
+.transaction-details {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0;
+}
+.transaction-details > div {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.transaction-details dt {
+  font-size: 10px;
+  color: #929292;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.transaction-details dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.transaction-details code {
+  color: #d5e2bd;
+  font-size: 11px;
+}
 .contract-reader .field-error {
   margin-top: 20px;
   overflow-wrap: anywhere;
@@ -255,6 +317,10 @@ html[data-native='true'] .toast {
   line-height: 1.7;
 }
 @media (max-width: 640px) {
+  .transaction-details > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
   .contract-reader {
     padding: 16px;
   }
@@ -1208,6 +1274,9 @@ h1 {
 .status.failed,
 .status.error {
   color: #ef9a8f;
+}
+.status.pending {
+  color: #d8c48a;
 }
 .status svg {
   color: inherit;
