@@ -54,7 +54,7 @@ Implemented since this note:
 - Confirmed, server-signed EVM contract writes (`me.evm.write`) with tx hash and receipt.
 - A one-click write-then-read scenario template built from a successful contract write.
 - An Activity view with run history, step reports, transaction details, filtering, pagination and run comparison.
-- Pending transactions with a read-only confirmation check that never rebroadcasts.
+- Pending transactions with 4-second polling, a read-only confirmation check that never rebroadcasts, and automatic local run reconciliation.
 - Multi-step scenarios with references, failure/skip semantics, run snapshots and reports.
 - Single-test and scenario import/export with validation.
 - `equals`, `exists` and exact-integer `gte` assertions.

@@ -303,6 +303,7 @@ export function ScenarioEditor({
                   hash={String(
                     (step.execution.output.transaction as Record<string, unknown>).hash ?? ''
                   )}
+                  onConfirmed={() => void onUpdated()}
                 />
               ) : null}
               {step.execution && (

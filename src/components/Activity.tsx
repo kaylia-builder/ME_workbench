@@ -117,7 +117,23 @@ export function Activity({
   for (const test of tests) options.set(test.id, test.name);
 
   const run = initialRunId ? (runs?.find((item) => item.id === initialRunId) ?? direct) : null;
-  if (run) return <RunReport run={run} runs={runs ?? []} onBack={onBack} />;
+  async function refreshRun(id: string) {
+    try {
+      setDirect(await api<TestRun>(`/runs/${id}`));
+      await load(0, false);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  if (run)
+    return (
+      <RunReport
+        run={run}
+        runs={runs ?? []}
+        onBack={onBack}
+        onConfirmed={() => void refreshRun(run.id)}
+      />
+    );
 
   return (
     <section className="panel activity-panel" aria-label={t('Run history')}>
@@ -210,10 +226,12 @@ function RunReport({
   run,
   runs,
   onBack,
+  onConfirmed,
 }: {
   run: TestRun;
   runs: TestRun[];
   onBack: () => void;
+  onConfirmed: () => void;
 }) {
   const { t, locale } = useI18n();
   const [all, setAll] = useState<TestRun[] | null>(null);
@@ -291,7 +309,7 @@ function RunReport({
               )}
               {transaction && <Transaction transaction={transaction} />}
               {step.status === 'pending' && transaction?.hash ? (
-                <TransactionCheck hash={String(transaction.hash)} />
+                <TransactionCheck hash={String(transaction.hash)} onConfirmed={onConfirmed} />
               ) : null}
               {step.execution && (
                 <details className="raw-response">
@@ -341,7 +359,10 @@ function RunReport({
             <Transaction transaction={executionTransaction(run.execution)!} />
           )}
           {run.status === 'pending' && executionTransaction(run.execution)?.hash ? (
-            <TransactionCheck hash={String(executionTransaction(run.execution)!.hash)} />
+            <TransactionCheck
+              hash={String(executionTransaction(run.execution)!.hash)}
+              onConfirmed={onConfirmed}
+            />
           ) : null}
           <details className="raw-response">
             <summary>{t('Inspect execution response')}</summary>
@@ -360,6 +381,15 @@ function RunReport({
         </div>
       )}
 
+      {run.status === 'pending' &&
+        run.steps &&
+        !run.steps.some((step) => step.status === 'pending') && (
+          <p className="scenario-help">
+            {t(
+              'The write is confirmed. Rerun the scenario to complete the steps that were skipped.'
+            )}
+          </p>
+        )}
       <section className="comparison-section" aria-label={t('Compare with')}>
         <div className="comparison-section-head">
           <div>

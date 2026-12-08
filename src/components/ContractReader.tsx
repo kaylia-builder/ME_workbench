@@ -7,7 +7,7 @@ import {
   readFunctions,
   writeFunctions,
 } from '../../shared/contracts';
-import type { Execution } from '../../shared/types';
+import type { Execution, TransactionStatus } from '../../shared/types';
 import { api } from '../api/client';
 import { useI18n } from '../i18n';
 import { Button } from './ui/button';
@@ -265,6 +265,31 @@ export function ContractReader({
     }
   }
 
+  function applyReceipt(tx: TransactionStatus) {
+    setResult((prev) => {
+      if (!prev) return prev;
+      const previousResult = (prev.output.result as Record<string, unknown> | undefined) ?? {};
+      const previousTransaction =
+        (prev.output.transaction as Record<string, unknown> | undefined) ?? {};
+      const receipt = {
+        ...(tx.blockNumber ? { blockNumber: tx.blockNumber } : {}),
+        ...(tx.blockHash ? { blockHash: tx.blockHash } : {}),
+        ...(tx.gasUsed ? { gasUsed: tx.gasUsed } : {}),
+      };
+      return {
+        ...prev,
+        status: tx.status === 'success' ? 'success' : 'error',
+        error:
+          tx.status === 'failed' ? 'The transaction was mined but reverted.' : prev.error,
+        output: {
+          ...prev.output,
+          result: { ...previousResult, value: tx.status, ...receipt },
+          transaction: { ...previousTransaction, status: tx.status, ...receipt },
+        },
+      };
+    });
+    void onUpdated().catch(() => undefined);
+  }
   const transaction =
     result?.output.transaction && typeof result.output.transaction === 'object'
       ? (result.output.transaction as Record<string, unknown>)
@@ -492,7 +517,10 @@ export function ContractReader({
             )}
           </p>
           {transaction && <TransactionDetails transaction={transaction} />}
-          <TransactionCheck hash={String(transaction?.hash ?? '')} />
+          <TransactionCheck
+            hash={String(transaction?.hash ?? '')}
+            onConfirmed={applyReceipt}
+          />
           <p className="scenario-help">
             {t(
               'Switch to Read methods and query the contract after confirmation to verify the stored value.'

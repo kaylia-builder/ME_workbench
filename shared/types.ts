@@ -52,6 +52,16 @@ export interface StepResult {
   assertion?: AssertionResult;
   resolvedAssertion?: Assertion;
 }
+export interface TransactionStatus {
+  hash: string;
+  status: 'pending' | 'success' | 'failed';
+  blockNumber?: string;
+  blockHash?: string;
+  gasUsed?: string;
+  from?: string;
+  to?: string | null;
+}
+
 export interface Execution {
   id: string;
   mode: 'demo' | 'me-testnet';

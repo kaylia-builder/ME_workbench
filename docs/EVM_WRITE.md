@@ -116,12 +116,21 @@ a sent transaction.
 
 - `GET /api/evm/transactions/:hash` validates the hash and chain, then reads
   `eth_getTransactionReceipt`. It never signs or rebroadcasts.
-- The contract panel shows a **Pending** card with the hash, sender/target and a
-  **Check confirmation** button. A confirmed result displays the block and gas.
+- The contract panel shows a **Pending** card with the hash and sender/target.
+  It polls every 4 seconds (the manual **Check confirmation** button still
+  works) and shows the block and gas once confirmed.
+- On confirmation the client calls `POST /api/evm/transactions/:hash/reconcile`.
+  The server verifies the receipt again and writes the result back to the stored
+  executions and runs:
+  - a single write run becomes `passed`/`failed` using its saved assertion;
+  - a write step becomes `passed`/`failed`; if later steps were skipped while
+    pending, the scenario run stays `pending` and the report asks for a rerun.
+  - the operation is idempotent and never rebroadcasts.
 - A pending write step marks the run and that step as `pending`, skips later
   steps, and is not counted as passed.
-- Live check: `0x67551170…fa13b6` returns `success` in block 5742123; an unknown
-  hash returns `pending`.
+- Live check: `0x67551170…fa13b6` returns `success` in block 5742123 and
+  reconcile is a no-op once the record is already confirmed; an unknown hash
+  returns `pending`.
 
 ## Sample contract
 
@@ -162,7 +171,7 @@ writes).
 
 ## Verification
 
-- `npm test`: 12 files, 51 tests pass, including 6 new write tests
+- `npm test`: 13 files, 55 tests pass, including 6 new write tests
   (confirmation gate, mutability and argument validation, signing/broadcast,
   wrong chain, revert, pending-on-lookup-failure, public signer endpoint, no key
   in input).

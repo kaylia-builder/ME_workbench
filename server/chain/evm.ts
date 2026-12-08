@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { contractInput, contractWriteInput, EVM_NETWORK } from '../../shared/contracts.js';
-import type { Execution } from '../../shared/types.js';
+import type { Execution, TransactionStatus } from '../../shared/types.js';
 import type { Fetcher } from './me.js';
 import { requireSigner } from './signer.js';
 import type { Wallet } from 'ethers';
@@ -87,16 +87,6 @@ export async function executeContract(
   };
 }
 
-export interface TransactionLookup {
-  hash: string;
-  status: 'pending' | 'success' | 'failed';
-  blockNumber?: string;
-  blockHash?: string;
-  gasUsed?: string;
-  from?: string;
-  to?: string | null;
-}
-
 /**
  * Reads an existing transaction receipt. It never rebroadcasts the transaction,
  * so checking a pending hash is safe.
@@ -104,7 +94,7 @@ export interface TransactionLookup {
 export async function lookupTransaction(
   hash: string,
   fetcher: Fetcher = fetch
-): Promise<TransactionLookup> {
+): Promise<TransactionStatus> {
   if (!/^0x[0-9a-f]{64}$/i.test(hash)) throw new Error('Enter a valid transaction hash.');
   const rpc = evmRpc(fetcher);
   if (BigInt(await rpc('eth_chainId', [])) !== 400n)

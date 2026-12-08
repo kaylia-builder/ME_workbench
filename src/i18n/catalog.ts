@@ -187,6 +187,10 @@ Confirmed in block|已在区块确认|Confirmada no bloco|Confirmada en el bloqu
 Still pending.|仍在等待确认。|Ainda pendente.|Aún pendiente.|Noch ausstehend.
 The transaction reverted.|交易已回滚。|A transação foi revertida.|La transacción se revirtió.|Die Transaktion wurde zurückgesetzt.
 Transaction is pending confirmation.|交易已广播，等待确认。|A transação aguarda confirmação.|La transacción está pendiente de confirmación.|Die Transaktion wartet auf Bestätigung.
+Waiting for confirmation…|等待确认…|A aguardar confirmação…|Esperando confirmación…|Warten auf Bestätigung…
+Auto-checking every 4 seconds.|每 4 秒自动查询一次。|Verificação automática a cada 4 segundos.|Comprobación automática cada 4 segundos.|Automatische Prüfung alle 4 Sekunden.
+The write is confirmed. Rerun the scenario to complete the steps that were skipped.|写入已确认。请重新运行场景以完成此前被跳过的步骤。|A escrita foi confirmada. Execute o cenário novamente para concluir os passos ignorados.|La escritura está confirmada. Vuelve a ejecutar el escenario para completar los pasos omitidos.|Das Schreiben ist bestätigt. Szenario erneut ausführen, um die übersprungenen Schritte abzuschließen.
+The transaction was mined but reverted.|交易已上链但执行回滚。|A transação foi incluída mas revertida.|La transacción se incluyó pero se revirtió.|Die Transaktion wurde aufgenommen, aber zurückgesetzt.
 Switch to Read methods and query the contract after confirmation to verify the stored value.|确认后切换到查询方法读取合约，验证存储值。|Após a confirmação, mude para Métodos de leitura para verificar o valor.|Tras la confirmación, cambia a Métodos de lectura para comprobar el valor.|Nach der Bestätigung zu Lesemethoden wechseln und den Wert prüfen.
 Skipped|已跳过|Ignorado|Omitido|Übersprungen
 Not run|未运行|Não executado|Sin ejecutar|Nicht ausgeführt

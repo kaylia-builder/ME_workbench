@@ -1,5 +1,6 @@
 import { networkForOperation } from '../shared/types.js';
 import { executeContract, executeContractWrite, lookupTransaction } from './chain/evm.js';
+import { reconcileTransaction } from './runner/reconcile.js';
 import { contractInput, contractWriteInput } from '../shared/contracts.js';
 import Fastify from 'fastify';
 import { runScenario, validateSteps } from './runner/scenarios.js';
@@ -392,6 +393,22 @@ export function createApp(
       return reply.code(502).send({ error: (error as Error).message });
     }
   });
+  app.post<{ Params: { hash: string } }>(
+    '/api/evm/transactions/:hash/reconcile',
+    async (request, reply) => {
+      if (!/^0x[0-9a-f]{64}$/i.test(request.params.hash))
+        return reply.code(400).send({ error: 'Enter a valid transaction hash.' });
+      try {
+        const transaction = await lookupTransaction(request.params.hash, fetcher);
+        if (transaction.status === 'pending')
+          return { transaction, executions: 0, runs: 0 };
+        const counts = await store.update((state) => reconcileTransaction(state, transaction));
+        return { transaction, ...counts };
+      } catch (error) {
+        return reply.code(502).send({ error: (error as Error).message });
+      }
+    }
+  );
   app.post('/api/reset', async () =>
     store.update((state) => {
       state.counter = 7;
