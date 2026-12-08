@@ -4,7 +4,7 @@ Implemented and checked on December 1, 2026. This increment connects the existin
 
 ## Try it
 
-Run `npm run dev`, open http://127.0.0.1:5173, and select **me.status** in the operation list.
+Run `npm run dev` and open http://127.0.0.1:5173. The default [guided check](GUIDED_CHECK.md) performs the same network-identity workflow without JSON editing. For the manual steps below, choose **Advanced workspace**, then select **me.status** in the operation list.
 
 1. Run the operation with `{}`. It queries the official RPC, verifies `mechain_400-1`, and returns current block information. `result.value` contains the chain ID.
 2. Save as Test. Keep `result.value` Equals `"mechain_400-1"` (a JSON string).

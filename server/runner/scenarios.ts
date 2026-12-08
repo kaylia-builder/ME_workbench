@@ -1,3 +1,4 @@
+import { networkForOperation } from '../../shared/types.js';
 import { randomUUID } from 'node:crypto';
 import type {
   Assertion,
@@ -40,7 +41,7 @@ function walk(value: unknown, resolve: (ref: string) => unknown, depth = 0): unk
 }
 export function validateSteps(steps: ScenarioStep[]) {
   const seen = new Set<string>();
-  const networks = new Set(steps.map((step) => (step.operation.startsWith('me.') ? 'me' : 'demo')));
+  const networks = new Set(steps.map((step) => networkForOperation(step.operation)));
   if (networks.size !== 1) throw new Error('All steps must use the same network.');
   for (const step of steps) {
     if (seen.has(step.id)) throw new Error('Step IDs must be unique.');

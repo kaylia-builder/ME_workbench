@@ -11,6 +11,7 @@ test('save, pass, mutate, fail, reload, and delete a test through the UI', async
   try {
     await request.post('/api/reset');
     await page.goto('/');
+    await page.getByRole('button', { name: 'counter.get', exact: true }).click();
     await expect(page.getByText('Local API ready')).toBeVisible();
     await page.getByRole('button', { name: 'Run operation' }).click();
     await expect(
@@ -66,6 +67,7 @@ test('save, pass, mutate, fail, reload, and delete a test through the UI', async
 
 test('responsive workspace, input errors, and keyboard-accessible guide', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: 'Advanced workspace', exact: true }).click();
   await expect(page.getByText('Local API ready')).toBeVisible();
   for (const width of [1440, 1024, 768, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 960 });

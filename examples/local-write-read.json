@@ -1,0 +1,27 @@
+{
+  "format": "me-workbench-test",
+  "version": 1,
+  "test": {
+    "kind": "scenario",
+    "name": "Local demo: write 7 and read it back",
+    "networkId": "local-demo",
+    "steps": [
+      {
+        "id": "write",
+        "operation": "counter.set",
+        "input": { "value": 7 },
+        "assertion": { "path": "result.value", "operator": "equals", "expected": 7 }
+      },
+      {
+        "id": "read",
+        "operation": "counter.get",
+        "input": {},
+        "assertion": {
+          "path": "result.value",
+          "operator": "equals",
+          "expected": { "$ref": "write.result.value" }
+        }
+      }
+    ]
+  }
+}

@@ -12,3 +12,7 @@ build/
 .taste-skill/
 test-results/
 playwright-report/
+*.jks
+*.keystore
+*.p12
+*.mobileprovision

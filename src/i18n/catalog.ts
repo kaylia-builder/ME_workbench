@@ -1,5 +1,133 @@
 // English phrase keys keep the source readable. One row: English | 简体中文 | Português | Español | Deutsch.
 const rows = `
+Connect your workspace|连接你的工作台|Ligue o seu espaço de trabalho|Conecta tu espacio de trabajo|Arbeitsbereich verbinden
+Run saved tests and read reports from your workspace server.|连接工作台服务器，运行已保存的测试并查看报告。|Execute testes guardados e consulte relatórios no seu servidor.|Ejecuta pruebas guardadas y consulta informes de tu servidor.|Gespeicherte Tests ausführen und Berichte vom Arbeitsbereich-Server lesen.
+Workspace server|工作台服务器|Servidor do espaço de trabalho|Servidor del espacio de trabajo|Arbeitsbereich-Server
+Workspace access token|工作台访问令牌|Token de acesso|Token de acceso|Zugriffstoken
+Use a server you trust. The access token stays in memory and is cleared when the app restarts or you disconnect.|请使用可信的服务器。访问令牌仅保存在内存中，重启应用或断开连接后清除。|Use um servidor de confiança. O token fica na memória e é apagado ao reiniciar ou desligar.|Usa un servidor de confianza. El token queda en memoria y se borra al reiniciar o desconectar.|Verwenden Sie einen vertrauenswürdigen Server. Das Token bleibt im Arbeitsspeicher und wird beim Neustart oder Trennen gelöscht.
+No server yet? The desktop preview still works. A hosted workspace is required for this app.|还没有服务器？仍可使用电脑端预览。此 App 需要可访问的工作台服务器。|Ainda sem servidor? A pré-visualização no computador continua disponível. Esta app requer um servidor acessível.|¿Aún sin servidor? La vista previa de escritorio sigue disponible. Esta app necesita un servidor accesible.|Noch kein Server? Die Desktop-Vorschau funktioniert weiterhin. Diese App benötigt einen erreichbaren Arbeitsbereich-Server.
+Connect workspace|连接工作台|Ligar espaço de trabalho|Conectar espacio de trabajo|Arbeitsbereich verbinden
+Connecting…|连接中…|A ligar…|Conectando…|Verbindung wird hergestellt…
+Disconnect|断开连接|Desligar|Desconectar|Trennen
+Enter a valid HTTPS server address.|请输入有效的 HTTPS 服务器地址。|Introduza um endereço de servidor HTTPS válido.|Introduce una dirección de servidor HTTPS válida.|Geben Sie eine gültige HTTPS-Serveradresse ein.
+Enter the workspace access token supplied by the server owner.|请输入服务器所有者提供的工作台访问令牌。|Introduza o token fornecido pelo proprietário do servidor.|Introduce el token facilitado por el propietario del servidor.|Geben Sie das vom Serverbetreiber bereitgestellte Zugriffstoken ein.
+The workspace access token was rejected.|工作台访问令牌被拒绝。|O token de acesso foi rejeitado.|El token de acceso fue rechazado.|Das Zugriffstoken wurde abgelehnt.
+This server did not return a ME Workbench health response.|此服务器未返回有效的 ME Workbench 状态响应。|Este servidor não devolveu uma resposta de estado ME Workbench.|Este servidor no devolvió una respuesta de estado de ME Workbench.|Der Server hat keine gültige ME-Workbench-Statusantwort geliefert.
+Connect to your workspace server first.|请先连接工作台服务器。|Ligue-se primeiro ao servidor.|Conecta primero con tu servidor.|Verbinden Sie sich zuerst mit dem Arbeitsbereich-Server.
+Could not connect to the workspace server.|无法连接工作台服务器。|Não foi possível ligar ao servidor.|No se pudo conectar con el servidor.|Verbindung zum Arbeitsbereich-Server fehlgeschlagen.
+Test definition ready to save or share.|测试定义已准备好，可保存或分享。|Definição de teste pronta a guardar ou partilhar.|Definición de prueba lista para guardar o compartir.|Testdefinition zum Speichern oder Teilen bereit.
+Read a contract|读取合约|Consultar contrato|Consultar contrato|Vertrag abfragen
+ME EVM testnet|ME EVM 测试网|Rede de teste ME EVM|Red de prueba ME EVM|ME-EVM-Testnetz
+ME EVM testnet · read-only.|ME EVM 测试网 · 只读。|ME EVM · Só leitura.|ME EVM · Solo lectura.|ME EVM · Nur lesend.
+Queries verify EVM chain ID 400. No signing or transactions.|查询验证 EVM 链 ID 400，不签名或发送交易。|Verifica a rede EVM 400. Sem assinaturas ou transações.|Verifica la red EVM 400. Sin firmas ni transacciones.|Prüft EVM-Netzwerk 400. Keine Signaturen oder Transaktionen.
+Read-only · EVM 400|只读 · EVM 400|Só leitura · EVM 400|Solo lectura · EVM 400|Nur lesend · EVM 400
+Contract query|合约查询|Consulta de contrato|Consulta de contrato|Vertragsabfrage
+Read a deployed contract|读取已部署合约|Consultar contrato implantado|Consultar contrato desplegado|Bereitgestellten Vertrag abfragen
+ME EVM testnet · chain ID 400. Reading needs no wallet or test tokens. An ABI alone does not deploy a contract.|ME EVM 测试网 · 链 ID 400。查询无需钱包或测试币；导入 ABI 不会部署合约。|ME EVM · Rede 400. Leitura sem carteira ou tokens. Importar ABI não implanta contratos.|ME EVM · Red 400. Lectura sin cartera ni tokens. Importar ABI no despliega contratos.|ME EVM · Netzwerk 400. Lesen ohne Wallet oder Token. ABI-Import stellt keinen Vertrag bereit.
+ABI file|ABI 文件|Ficheiro ABI|Archivo ABI|ABI-Datei
+Contract ABI|合约 ABI|ABI do contrato|ABI del contrato|Vertrags-ABI
+Load ABI|加载 ABI|Carregar ABI|Cargar ABI|ABI laden
+Use ERC20 read methods|使用 ERC20 查询接口|Usar consultas ERC20|Usar consultas ERC20|ERC20-Lesemethoden nutzen
+Contract address|合约地址|Endereço do contrato|Dirección del contrato|Vertragsadresse
+Read method|查询方法|Método de leitura|Método de lectura|Lesemethode
+Argument|参数|Argumento|Argumento|Argument
+Block height (optional)|区块高度（选填）|Altura de bloco (opcional)|Altura del bloque (opcional)|Blockhöhe (optional)
+Latest block|最新区块|Bloco mais recente|Último bloque|Neuester Block
+Query contract|查询合约|Consultar contrato|Consultar contrato|Vertrag abfragen
+Contract result|合约结果|Resultado do contrato|Resultado del contrato|Vertragsergebnis
+Block height|区块高度|Altura de bloco|Altura del bloque|Blockhöhe
+Only view and pure methods are listed. State-changing methods are unavailable.|仅列出 view 和 pure 方法，暂不支持写入。|Apenas métodos view e pure. Escrita indisponível.|Solo métodos view y pure. Escritura no disponible.|Nur view- und pure-Methoden. Schreiben nicht verfügbar.
+Invalid ABI JSON.|ABI JSON 格式无效。|JSON ABI inválido.|JSON ABI no válido.|Ungültiges ABI-JSON.
+ABI file must be 64 KB or smaller.|ABI 文件不得超过 64 KB。|Ficheiro ABI limitado a 64 KB.|Archivo ABI limitado a 64 KB.|ABI-Datei höchstens 64 KB.
+Use an ABI array or a compiler artifact with an ABI (maximum 32 KB).|请使用 ABI 数组或含 ABI 的编译产物，ABI 最大 32 KB。|Use uma lista ABI ou artefacto com ABI de até 32 KB.|Usa una lista ABI o artefacto con ABI de hasta 32 KB.|ABI-Liste oder Artefakt mit ABI bis 32 KB verwenden.
+ABI must contain a valid view or pure function with outputs.|ABI 必须包含有效的 view 或 pure 方法及返回值。|ABI deve conter função view ou pure com retorno.|ABI debe contener una función view o pure con retorno.|ABI muss gültige view- oder pure-Funktion mit Rückgabe enthalten.
+Contract arguments are nested too deeply.|合约参数嵌套过深。|Argumentos demasiado aninhados.|Argumentos demasiado anidados.|Vertragsargumente zu tief verschachtelt.
+Enter integer arguments as decimal strings.|整数参数请使用十进制字符串。|Use texto decimal para inteiros.|Usa cadenas decimales para enteros.|Ganzzahlen als Dezimalzeichenfolgen eingeben.
+Unsupported contract query field.|不支持的合约查询字段。|Campo de consulta não suportado.|Campo de consulta no compatible.|Nicht unterstütztes Abfragefeld.
+Enter a valid EVM contract address.|请输入有效的 EVM 合约地址。|Introduza endereço EVM válido.|Introduce una dirección EVM válida.|Gültige EVM-Vertragsadresse eingeben.
+A saved query must contain exactly one read-only ABI function.|保存的查询必须仅包含一个只读 ABI 方法。|Uma consulta deve conter uma função ABI só de leitura.|Una consulta debe contener una función ABI de solo lectura.|Gespeicherte Abfrage muss genau eine lesende ABI-Funktion enthalten.
+Select the full read-only function signature.|请选择完整的只读方法签名。|Selecione a assinatura completa de leitura.|Selecciona la firma completa de lectura.|Vollständige lesende Funktionssignatur wählen.
+Contract arguments do not match the selected method.|合约参数与所选方法不匹配。|Argumentos não correspondem ao método.|Los argumentos no coinciden con el método.|Argumente passen nicht zur gewählten Methode.
+Block height must be a positive decimal string, or left empty for latest.|区块高度须为正十进制整数字符串，留空查询最新区块。|Altura deve ser texto inteiro positivo; vazio usa o último bloco.|Altura debe ser una cadena entera positiva; vacío usa el último bloque.|Blockhöhe als positive Dezimalzeichenfolge; leer für neuesten Block.
+Resolve step references before querying a contract.|查询合约前须解析步骤引用。|Resolva referências antes de consultar.|Resuelve las referencias antes de consultar.|Schrittverweise vor Abfrage auflösen.
+Array and tuple arguments must be valid JSON.|数组和元组参数须为有效 JSON。|Listas e tuplos devem ser JSON válido.|Arrays y tuplas deben ser JSON válido.|Array- und Tupelargumente müssen gültiges JSON sein.
+Expected ME EVM testnet chain ID 400.|预期 ME EVM 测试网链 ID 为 400。|Esperada rede ME EVM 400.|Se esperaba la red ME EVM 400.|ME-EVM-Testnetz mit ID 400 erwartet.
+Invalid EVM RPC response.|EVM RPC 响应无效。|Resposta EVM RPC inválida.|Respuesta EVM RPC no válida.|Ungültige EVM-RPC-Antwort.
+Invalid EVM block response.|EVM 区块响应无效。|Resposta de bloco EVM inválida.|Respuesta de bloque EVM no válida.|Ungültige EVM-Blockantwort.
+No contract bytecode at this address and block.|该地址在指定区块上没有合约代码。|Sem código de contrato neste endereço e bloco.|Sin código de contrato en esta dirección y bloque.|Kein Vertragscode an dieser Adresse und diesem Block.
+Cannot decode the contract response with this ABI.|无法使用此 ABI 解码合约响应。|Não é possível descodificar com esta ABI.|No se puede decodificar con esta ABI.|Vertragsantwort mit dieser ABI nicht dekodierbar.
+Call a read-only EVM contract method on ME testnet.|调用 ME 测试网上的只读 EVM 合约方法。|Consultar método EVM na rede ME.|Consultar método EVM en la red ME.|Lesende EVM-Vertragsmethode im ME-Testnetz aufrufen.
+Unexpected network check response.|网络检查响应不符合预期。|Resposta inesperada à verificação da rede.|Respuesta inesperada de la comprobación de red.|Unerwartete Antwort bei der Netzwerkprüfung.
+Once verified, name and save your check. The expected network ID is filled in for you.|验证成功后，为检查命名并保存，预期网络标识已自动填好。|Após verificar, dê um nome e guarde. O identificador esperado é preenchido automaticamente.|Tras verificar, nombra y guarda la comprobación. El identificador esperado se rellena automáticamente.|Nach erfolgreicher Prüfung benennen und speichern. Die erwartete Netzwerk-ID ist bereits ausgefüllt.
+Guided network check|网络检查引导|Verificação guiada da rede|Comprobación guiada de red|Geführte Netzwerkprüfung
+Your first check|你的第一个检查|A sua primeira verificação|Tu primera comprobación|Deine erste Prüfung
+Verify a network response, save your expectation, and check it again.|验证网络响应，保存预期，再次检查。|Verifique a resposta da rede, guarde a expectativa e verifique novamente.|Verifica la respuesta de red, guarda lo esperado y vuelve a comprobarlo.|Netzwerkantwort prüfen, Erwartung speichern und erneut prüfen.
+No wallet or test tokens needed.|无需钱包或测试币。|Não precisa de carteira nem de tokens de teste.|No necesitas cartera ni tokens de prueba.|Keine Wallet oder Test-Token nötig.
+Advanced workspace|高级工作台|Espaço avançado|Espacio avanzado|Erweiterter Arbeitsbereich
+Edit requests, inspect JSON, and build more detailed tests.|编辑请求、查看 JSON，编写更详细的测试。|Edite pedidos, consulte JSON e crie testes mais detalhados.|Edita solicitudes, consulta JSON y crea pruebas más detalladas.|Anfragen bearbeiten, JSON ansehen und detailliertere Tests erstellen.
+Check the network|检查网络|Verificar a rede|Comprobar la red|Netzwerk prüfen
+Save the check|保存检查|Guardar a verificação|Guardar comprobación|Prüfung speichern
+Check the ME network|检查 ME 网络|Verificar a rede ME|Comprobar la red ME|ME-Netzwerk prüfen
+Ask the official node which network it serves. No wallet or JSON needed.|向官方节点确认当前网络，无需钱包或填写 JSON。|Confirme a rede no nó oficial. Sem carteira nem JSON.|Confirma la red con el nodo oficial. Sin cartera ni JSON.|Netzwerk beim offiziellen Knoten abfragen. Keine Wallet oder JSON-Eingabe nötig.
+Check ME network|检查 ME 网络|Verificar rede ME|Comprobar red ME|ME-Netzwerk prüfen
+Checking network…|正在检查网络…|A verificar a rede…|Comprobando la red…|Netzwerk wird geprüft…
+The workspace API is disconnected. Reconnect before checking the network.|工作台服务未连接，请恢复连接后检查网络。|O serviço está desligado. Restabeleça a ligação antes de verificar a rede.|El servicio está desconectado. Reconecta antes de comprobar la red.|Arbeitsbereichsdienst nicht verbunden. Vor der Prüfung erneut verbinden.
+ME testnet verified|已验证 ME 测试网|Rede de teste ME verificada|Red de prueba ME verificada|ME-Testnetz bestätigt
+The node responded with the expected network ID.|节点返回了预期的网络标识。|O nó respondeu com o identificador esperado.|El nodo respondió con el identificador esperado.|Der Knoten hat die erwartete Netzwerk-ID zurückgegeben.
+Network|网络|Rede|Red|Netzwerk
+Reported block height|节点报告的区块高度|Altura de bloco reportada|Altura de bloque indicada|Gemeldete Blockhöhe
+Node sync|节点同步|Sincronização do nó|Sincronización del nodo|Knotensynchronisierung
+Still syncing|仍在同步|Ainda a sincronizar|Aún sincronizando|Wird noch synchronisiert
+Not catching up|未处于追赶同步状态|Sem sincronização em atraso|Sin sincronización pendiente|Kein Aufholvorgang gemeldet
+Checked at|检查时间|Verificado às|Hora de comprobación|Geprüft um
+This checks network identity and connectivity, not your contracts or wallet.|此检查仅验证网络标识和连接，不检查合约或钱包。|Verifica apenas a identidade e ligação da rede, não contratos ou carteira.|Solo verifica la identidad y conexión de red, no los contratos ni la cartera.|Prüft Netzwerkidentität und Verbindung, keine Verträge oder Wallet.
+View raw response|查看原始响应|Ver resposta original|Ver respuesta original|Rohantwort anzeigen
+Run your saved check|运行已保存的检查|Executar verificação guardada|Ejecutar comprobación guardada|Gespeicherte Prüfung ausführen
+Keep this as a repeatable check|保存为可重复的检查|Guardar para verificar novamente|Guardar para repetir la comprobación|Als wiederholbare Prüfung speichern
+Each run asks the node again and checks that its network ID is still mechain_400-1.|每次运行都会重新请求节点，检查网络标识仍为 mechain_400-1。|Cada execução consulta o nó e verifica se a rede continua a ser mechain_400-1.|Cada ejecución consulta el nodo y verifica que la red siga siendo mechain_400-1.|Jede Ausführung fragt den Knoten erneut ab und prüft auf mechain_400-1.
+Block height changes normally, so this check does not compare block heights.|区块高度正常情况下会变化，因此本检查不比较区块高度。|A altura de bloco muda normalmente e não é comparada nesta verificação.|La altura del bloque cambia normalmente y no se compara en esta comprobación.|Die Blockhöhe ändert sich normalerweise und wird hier nicht verglichen.
+Check name|检查名称|Nome da verificação|Nombre de comprobación|Name der Prüfung
+ME network identity check|ME 网络标识检查|Verificação da identidade da rede ME|Comprobación de identidad de red ME|ME-Netzwerkidentität prüfen
+Save network check|保存网络检查|Guardar verificação de rede|Guardar comprobación de red|Netzwerkprüfung speichern
+Saving…|正在保存…|A guardar…|Guardando…|Speichern…
+Complete the network check first to enable saving.|请先成功检查网络，再保存。|Verifique a rede com sucesso antes de guardar.|Comprueba la red correctamente antes de guardar.|Vor dem Speichern das Netzwerk erfolgreich prüfen.
+Checking again…|正在重新检查…|A verificar novamente…|Comprobando de nuevo…|Erneute Prüfung…
+Run saved check|运行已保存检查|Executar verificação guardada|Ejecutar comprobación guardada|Gespeicherte Prüfung ausführen
+Open this check in Tests|在测试页打开此检查|Abrir esta verificação em Testes|Abrir esta comprobación en Pruebas|Diese Prüfung unter Tests öffnen
+Check passed|检查通过|Verificação aprovada|Comprobación aprobada|Prüfung bestanden
+Check failed|检查失败|Verificação falhou|Comprobación fallida|Prüfung fehlgeschlagen
+Check could not complete|无法完成检查|Não foi possível concluir|No se pudo completar|Prüfung konnte nicht abgeschlossen werden
+A fresh response matched the saved network ID. Your check is ready to reuse.|新的响应与保存的网络标识一致，此检查可以重复使用。|A nova resposta corresponde à rede guardada. Pode repetir esta verificação.|La nueva respuesta coincide con la red guardada. Puedes repetir esta comprobación.|Die neue Antwort stimmt mit der gespeicherten Netzwerk-ID überein. Prüfung erneut nutzbar.
+The response did not match the saved expectation. Open the report to inspect the difference.|响应不符合保存的预期，请打开报告查看差异。|A resposta difere da expectativa. Abra o relatório para ver a diferença.|La respuesta no coincide con lo esperado. Abre el informe para ver la diferencia.|Antwort weicht von der Erwartung ab. Bericht öffnen, um Unterschiede zu prüfen.
+No valid result was available to compare. This is an execution error, not a passed check.|未获得可比较的有效结果。这是执行错误，并非检查通过。|Sem resultado válido para comparar. É um erro de execução, não uma aprovação.|No hay un resultado válido para comparar. Es un error de ejecución, no una aprobación.|Kein gültiges Ergebnis zum Vergleich. Ausführungsfehler, keine bestandene Prüfung.
+This step could not complete|此步骤未能完成|Não foi possível concluir este passo|No se pudo completar este paso|Dieser Schritt konnte nicht abgeschlossen werden
+Review the details and retry this step. This attempt has not produced a passing check.|查看详情后重试，此次尝试没有产生通过的检查结果。|Consulte os detalhes e tente novamente. Esta tentativa não produziu uma aprovação.|Revisa los detalles y vuelve a intentarlo. Este intento no produjo una aprobación.|Details prüfen und erneut versuchen. Dieser Versuch hat keine bestandene Prüfung ergeben.
+Technical details|技术详情|Detalhes técnicos|Detalles técnicos|Technische Details
+The action completed, but the workspace list could not refresh. Reload to see saved records.|操作已完成，但工作台列表刷新失败。请重新加载查看保存的记录。|A ação terminou, mas a lista não foi atualizada. Recarregue para ver os registos.|La acción terminó, pero la lista no se actualizó. Recarga para ver los registros.|Aktion abgeschlossen, aber Liste nicht aktualisiert. Neu laden, um gespeicherte Einträge zu sehen.
+Import test|导入测试|Importar teste|Importar prueba|Test importieren
+Export saved test|导出已保存测试|Exportar teste guardado|Exportar prueba guardada|Gespeicherten Test exportieren
+Import a test definition as a new copy. Nothing runs until you choose Run.|将测试定义导入为新副本，点击运行前不会执行。|Importe uma definição como nova cópia. Nada é executado até escolher Executar.|Importa una definición como copia nueva. No se ejecuta hasta pulsar Ejecutar.|Testdefinition als neue Kopie importieren. Ausführung erst nach Auswahl von Ausführen.
+JSON file|JSON 文件|Ficheiro JSON|Archivo JSON|JSON-Datei
+Test JSON|测试 JSON|JSON do teste|JSON de la prueba|Test-JSON
+Only test definitions are shared. Keep credentials out of names and expected values.|仅共享测试定义，请勿在名称和预期值中填写凭证。|Só as definições são partilhadas. Não inclua credenciais em nomes ou valores esperados.|Solo se comparten definiciones. No incluyas credenciales en nombres o valores esperados.|Nur Testdefinitionen werden geteilt. Keine Zugangsdaten in Namen oder Sollwerten verwenden.
+Local writes|本地写入步骤|Escritas locais|Escrituras locales|Lokale Schreibschritte
+A new copy will be added. Existing tests will not be replaced.|将添加新副本，不会覆盖现有测试。|Será adicionada uma nova cópia sem substituir testes existentes.|Se añadirá una copia nueva sin sustituir pruebas existentes.|Neue Kopie wird hinzugefügt. Vorhandene Tests werden nicht ersetzt.
+Import as new test|导入为新测试|Importar como novo teste|Importar como prueba nueva|Als neuen Test importieren
+Validate file|校验文件|Validar ficheiro|Validar archivo|Datei prüfen
+Importing…|正在导入…|A importar…|Importando…|Importieren…
+Validating…|正在校验…|A validar…|Validando…|Prüfen…
+Test files must be 64 KB or smaller.|测试文件不得超过 64 KB。|Os ficheiros devem ter no máximo 64 KB.|Los archivos no pueden superar los 64 KB.|Testdateien dürfen höchstens 64 KB groß sein.
+Invalid JSON test file.|测试文件的 JSON 格式无效。|JSON do teste inválido.|JSON de prueba no válido.|Ungültiges JSON in der Testdatei.
+Unsupported test file format or version.|不支持的测试文件格式或版本。|Formato ou versão não suportado.|Formato o versión no compatible.|Nicht unterstütztes Testdateiformat oder Version.
+Invalid test file structure.|测试文件结构无效。|Estrutura do ficheiro inválida.|Estructura del archivo no válida.|Ungültige Struktur der Testdatei.
+A single-operation test must contain exactly one step.|单操作测试必须只有一个步骤。|Um teste simples deve conter um único passo.|Una prueba simple debe contener un solo paso.|Einzeloperationstest muss genau einen Schritt enthalten.
+Test file network does not match its operations.|测试文件的网络与操作不匹配。|A rede não corresponde às operações.|La red no coincide con las operaciones.|Netzwerk der Testdatei passt nicht zu den Operationen.
+Invalid parameters in test file.|测试文件中包含无效参数。|Parâmetros inválidos no ficheiro.|Parámetros no válidos en el archivo.|Ungültige Parameter in der Testdatei.
+Credential fields and unsafe keys are not allowed.|不允许包含凭证字段或不安全的键名。|Campos de credenciais e chaves inseguras não são permitidos.|No se permiten campos de credenciales ni claves inseguras.|Zugangsdatenfelder und unsichere Schlüssel sind nicht erlaubt.
+Encode large integers as strings.|大整数必须使用字符串表示。|Represente inteiros grandes como texto.|Representa los enteros grandes como cadenas.|Große Ganzzahlen als Zeichenfolgen angeben.
+Invalid response path.|响应路径无效。|Caminho de resposta inválido.|Ruta de respuesta no válida.|Ungültiger Antwortpfad.
+Saved definition exported. Unsaved edits are not included.|已导出保存的定义，不包含未保存的编辑。|Definição guardada exportada. Alterações não guardadas não incluídas.|Definición guardada exportada. No incluye cambios sin guardar.|Gespeicherte Definition exportiert. Ungespeicherte Änderungen sind nicht enthalten.
+Test imported. Review it before running.|测试已导入，请检查后再运行。|Teste importado. Reveja antes de executar.|Prueba importada. Revísala antes de ejecutar.|Test importiert. Vor Ausführung prüfen.
 Scenario name|场景名称|Nome do cenário|Nombre del escenario|Szenarioname
 Steps run in order. A failure skips every remaining step. No rollback is performed.|步骤按顺序运行，失败后跳过剩余步骤，不自动回滚。|Os passos seguem a ordem. Uma falha ignora os restantes. Sem reversão.|Los pasos siguen el orden. Un fallo omite los restantes. Sin reversión.|Schritte laufen der Reihe nach. Bei Fehler werden übrige übersprungen. Kein Zurücksetzen.
 Step|步骤|Passo|Paso|Schritt

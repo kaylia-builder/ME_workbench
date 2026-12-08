@@ -1,3 +1,6 @@
+import { networkForOperation } from '../shared/types.js';
+import { executeContract } from './chain/evm.js';
+import { contractInput } from '../shared/contracts.js';
 import Fastify from 'fastify';
 import { runScenario, validateSteps } from './runner/scenarios.js';
 import { randomUUID } from 'node:crypto';
@@ -7,9 +10,18 @@ import type { Execution } from '../shared/types.js';
 import { FileStore } from './storage/store.js';
 import { executeDemo } from './chain/demo.js';
 import { evaluateAssertion } from './runner/assertions.js';
+import { parseTransfer, exportTransfer, importedTest } from './transfer.js';
 import type { TestRun } from '../shared/types.js';
+import { acceptsToken, validateAccessToken } from './access.js';
 
-const operation = z.enum(['counter.get', 'counter.set', 'network.status', 'me.status', 'me.block']);
+const operation = z.enum([
+  'counter.get',
+  'counter.set',
+  'network.status',
+  'me.status',
+  'me.block',
+  'me.evm.read',
+]);
 const requestSchema = z.object({ operation, input: z.record(z.string(), z.unknown()) }).strict();
 const testSchema = requestSchema.extend({
   name: z.string().trim().min(1).max(100),
@@ -41,10 +53,19 @@ const scenarioSchema = z
   })
   .strict();
 
-export function createApp(store = new FileStore(), fetcher: Fetcher = fetch) {
+export function createApp(
+  store = new FileStore(),
+  fetcher: Fetcher = fetch,
+  access: { token?: string } = {}
+) {
+  if (access.token) validateAccessToken(access.token);
   const app = Fastify({ logger: false, bodyLimit: 64 * 1024 });
-  // This service is local-only. Browser requests from unrelated origins are rejected.
+  // Browser clients remain local. Native HTTPS clients use the optional bearer token;
+  // enabling native access never enables arbitrary browser origins.
   app.addHook('onRequest', async (request, reply) => {
+    if (access.token && !acceptsToken(request.headers.authorization, access.token)) {
+      return reply.header('WWW-Authenticate', 'Bearer').code(401).send({ error: 'Unauthorized.' });
+    }
     const origin = request.headers.origin;
     if (
       origin &&
@@ -69,7 +90,9 @@ export function createApp(store = new FileStore(), fetcher: Fetcher = fetch) {
     input: Record<string, unknown>
   ): Promise<Execution> => {
     if (isME(op)) {
-      const execution = await executeME(op, input, fetcher);
+      const execution = await (op === 'me.evm.read'
+        ? executeContract(input, fetcher)
+        : executeME(op, input, fetcher));
       await store.update((state) => {
         state.executions.unshift(execution);
       });
@@ -91,7 +114,7 @@ export function createApp(store = new FileStore(), fetcher: Fetcher = fetch) {
       ...first,
       schemaVersion: 2 as const,
       steps: parsed.steps,
-      networkId: isME(first.operation) ? ME.chainId : 'local-demo',
+      networkId: networkForOperation(first.operation),
     };
   };
   app.post('/api/scenarios', async (request, reply) => {
@@ -135,8 +158,51 @@ export function createApp(store = new FileStore(), fetcher: Fetcher = fetch) {
     availableNetwork: ME,
   }));
   app.get('/api/workspace', async () => store.read());
+  app.get<{ Params: { id: string } }>('/api/tests/:id/export', async (request, reply) => {
+    const test = (await store.read()).tests.find((item) => item.id === request.params.id);
+    if (!test) return reply.code(404).send({ error: 'Test not found.' });
+    try {
+      return exportTransfer(test);
+    } catch (error) {
+      return reply.code(400).send({ error: (error as Error).message });
+    }
+  });
+  app.post('/api/tests/import/preview', async (request, reply) => {
+    try {
+      return parseTransfer(request.body);
+    } catch (error) {
+      return reply.code(400).send({ error: (error as Error).message });
+    }
+  });
+  app.post('/api/tests/import', async (request, reply) => {
+    let document;
+    try {
+      document = parseTransfer(request.body);
+    } catch (error) {
+      return reply.code(400).send({ error: (error as Error).message });
+    }
+    return reply.code(201).send(
+      await store.update((state) => {
+        if (state.tests.length >= 100) throw new Error('This demo supports up to 100 saved tests.');
+        const saved = {
+          ...importedTest(document),
+          id: randomUUID(),
+          createdAt: new Date().toISOString(),
+        };
+        state.tests.unshift(saved);
+        return saved;
+      })
+    );
+  });
   app.post('/api/execute', async (request, reply) => {
     const parsed = requestSchema.parse(request.body);
+    if (parsed.operation === 'me.evm.read') {
+      try {
+        contractInput(parsed.input);
+      } catch (error) {
+        return reply.code(400).send({ error: (error as Error).message });
+      }
+    }
     try {
       return await perform(parsed.operation, parsed.input);
     } catch (error) {
@@ -152,7 +218,7 @@ export function createApp(store = new FileStore(), fetcher: Fetcher = fetch) {
         if (state.tests.length >= 100) throw new Error('This demo supports up to 100 saved tests.');
         const saved = {
           ...parsed,
-          networkId: isME(parsed.operation) ? ME.chainId : 'local-demo',
+          networkId: networkForOperation(parsed.operation),
           id: randomUUID(),
           createdAt: new Date().toISOString(),
         };
@@ -176,7 +242,7 @@ export function createApp(store = new FileStore(), fetcher: Fetcher = fetch) {
       state.tests[index] = {
         ...state.tests[index],
         ...parsed,
-        networkId: isME(parsed.operation) ? ME.chainId : 'local-demo',
+        networkId: networkForOperation(parsed.operation),
       };
       return state.tests[index];
     });
@@ -200,7 +266,7 @@ export function createApp(store = new FileStore(), fetcher: Fetcher = fetch) {
         return reply.code(409).send({ error: 'This scenario is already running.' });
       activeRuns.add(test.id);
       try {
-        if (test.networkId !== (isME(test.steps[0].operation) ? ME.chainId : 'local-demo'))
+        if (test.networkId !== networkForOperation(test.steps[0].operation))
           throw new Error('Saved test network does not match its operation.');
         const run = await runScenario(test, perform);
         await store.update((state) => {
@@ -215,14 +281,14 @@ export function createApp(store = new FileStore(), fetcher: Fetcher = fetch) {
     }
     let execution: Execution;
     try {
-      if (test.networkId && test.networkId !== (isME(test.operation) ? ME.chainId : 'local-demo'))
+      if (test.networkId && test.networkId !== networkForOperation(test.operation))
         throw new Error('Saved test network does not match its operation.');
       execution = await perform(test.operation, test.input);
     } catch (error) {
       execution = {
         id: randomUUID(),
         mode: isME(test.operation) ? 'me-testnet' : 'demo',
-        networkId: isME(test.operation) ? ME.chainId : 'local-demo',
+        networkId: networkForOperation(test.operation),
         operation: test.operation,
         input: test.input,
         output: {},

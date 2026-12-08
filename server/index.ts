@@ -1,8 +1,10 @@
 import { createApp } from './app.js';
-const app = createApp();
+import { serverOptions } from './access.js';
+const options = serverOptions(process.env);
+const app = createApp(undefined, undefined, { token: options.token });
 try {
-  await app.listen({ port: 3001, host: '127.0.0.1' });
-  console.log('ME Workbench demo API: http://127.0.0.1:3001');
+  await app.listen({ port: options.port, host: options.host });
+  console.log(`ME Workbench API listening on ${options.host}:${options.port}`);
 } catch (error) {
   console.error(error);
   process.exit(1);

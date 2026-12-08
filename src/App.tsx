@@ -1,4 +1,7 @@
+import { ContractReader } from './components/ContractReader';
 import { ScenarioEditor } from './components/ScenarioEditor';
+import { ImportTest } from './components/ImportTest';
+import { NetworkCheck } from './components/NetworkCheck';
 import { useI18n, languageNames, locales, type Locale } from './i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -7,12 +10,14 @@ import {
   Check,
   CheckCheck,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   CircleCheck,
   CircleDashed,
   CircleX,
   Code2,
   Copy,
+  Download,
   Database,
   FileCode2,
   FlaskConical,
@@ -26,20 +31,24 @@ import {
   ShieldCheck,
   Terminal,
   Trash2,
+  Upload,
   X,
   Zap,
 } from 'lucide-react';
 import { Button } from './components/ui/button';
 import { Dialog } from './components/ui/dialog';
 import { api } from './api/client';
+import { copyText, exportJson } from './lib/device';
 import { cn } from './lib/utils';
 import {
+  networkForOperation,
   operations,
   type Assertion,
   type Execution,
   type Operation,
   type SavedTest,
   type TestRun,
+  type TransferDocument,
   type WorkspaceState,
 } from '../shared/types';
 
@@ -117,7 +126,9 @@ export default function App() {
   const [page, setPage] = useState<'workbench' | 'tests'>('workbench');
   const [workspace, setWorkspace] = useState(emptyState);
   const [online, setOnline] = useState(false);
-  const [operation, setOperation] = useState<Operation>('counter.get');
+  const [operation, setOperation] = useState<Operation>('me.status');
+  const [guided, setGuided] = useState(true);
+  const [contractView, setContractView] = useState(false);
   const [input, setInput] = useState('{}');
   const [execution, setExecution] = useState<Execution | null>(null);
   const [busy, setBusy] = useState(false);
@@ -136,13 +147,25 @@ export default function App() {
   const [dialogError, setDialogError] = useState('');
   const [copied, setCopied] = useState(false);
   const [filter, setFilter] = useState('');
+  const [mobileTestOpen, setMobileTestOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const testDetailRef = useRef<HTMLElement>(null);
   const selected = workspace.tests.find((test) => test.id === selectedId);
   const latestRun = workspace.runs.find((run) => run.testId === selectedId);
   const meta = operations.find((op) => op.id === operation)!;
   const realMode = (page === 'tests' ? selected?.operation : operation)?.startsWith('me.') ?? false;
-  const environmentName = realMode ? t('ME testnet') : t('Local demo');
+  const evmMode = (page === 'tests' ? selected?.operation : operation) === 'me.evm.read';
+  const environmentName = evmMode
+    ? t('ME EVM testnet')
+    : realMode
+      ? t('ME testnet')
+      : t('Local demo');
   const verifiedME = workspace.executions.find(
-    (item) => item.mode === 'me-testnet' && item.status === 'success'
+    (item) =>
+      item.mode === 'me-testnet' &&
+      item.status === 'success' &&
+      item.networkId ===
+        networkForOperation(page === 'tests' && selected ? selected.operation : operation)
   );
 
   const refresh = useCallback(async () => {
@@ -151,6 +174,12 @@ export default function App() {
     setOnline(true);
     return data;
   }, []);
+  useEffect(() => {
+    if (page === 'tests' && mobileTestOpen && window.matchMedia('(max-width: 640px)').matches) {
+      testDetailRef.current?.focus({ preventScroll: true });
+      testDetailRef.current?.scrollIntoView({ block: 'start' });
+    }
+  }, [page, mobileTestOpen, selectedId]);
   useEffect(() => {
     void refresh().catch((e) => {
       setError(e.message);
@@ -172,6 +201,8 @@ export default function App() {
   }, [page, selected]);
 
   function chooseOperation(next: Operation) {
+    setGuided(false);
+    setContractView(next === 'me.evm.read');
     setPage('workbench');
     setOperation(next);
     setInput(operations.find((op) => op.id === next)!.input);
@@ -213,7 +244,10 @@ export default function App() {
         (event.metaKey || event.ctrlKey) &&
         event.key === 'Enter' &&
         page === 'workbench' &&
-        !modal
+        !modal &&
+        !importOpen &&
+        !guided &&
+        !contractView
       ) {
         event.preventDefault();
         void executeRef.current();
@@ -221,15 +255,15 @@ export default function App() {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [page, modal]);
+  }, [page, modal, importOpen, guided, contractView]);
 
-  function openSave() {
-    if (!execution) return;
-    setName(`${operations.find((op) => op.id === execution.operation)!.name} test`);
-    const network = execution.operation === 'network.status';
+  function openSave(source: Execution | null = execution) {
+    if (!source) return;
+    setName(`${operations.find((op) => op.id === source.operation)!.name} test`);
+    const network = source.operation === 'network.status';
     setPath(network ? 'result.network' : 'result.value');
     setOperator('equals');
-    const result = execution.output.result as Record<string, unknown>;
+    const result = source.output.result as Record<string, unknown>;
     setExpected(format(network ? result.network : result.value));
     setDialogError('');
     setModal('save');
@@ -330,43 +364,52 @@ export default function App() {
                 assertion: selected.assertion,
               },
             ]
-          : real
+          : selected?.operation === 'me.evm.read'
             ? [
                 {
                   id: 'step1',
-                  operation: 'me.status',
-                  input: {},
-                  assertion: {
-                    path: 'result.value',
-                    operator: 'equals',
-                    expected: 'mechain_400-1',
-                  },
-                },
-                {
-                  id: 'step2',
-                  operation: 'me.block',
-                  input: { height: { $ref: 'step1.result.height' } },
-                  assertion: { path: 'result.value', operator: 'exists', expected: null },
+                  operation: selected.operation,
+                  input: selected.input,
+                  assertion: selected.assertion,
                 },
               ]
-            : [
-                {
-                  id: 'step1',
-                  operation: 'counter.set',
-                  input: { value: 7 },
-                  assertion: { path: 'result.value', operator: 'equals', expected: 7 },
-                },
-                {
-                  id: 'step2',
-                  operation: 'counter.get',
-                  input: {},
-                  assertion: {
-                    path: 'result.value',
-                    operator: 'equals',
-                    expected: { $ref: 'step1.result.value' },
+            : real
+              ? [
+                  {
+                    id: 'step1',
+                    operation: 'me.status',
+                    input: {},
+                    assertion: {
+                      path: 'result.value',
+                      operator: 'equals',
+                      expected: 'mechain_400-1',
+                    },
                   },
-                },
-              ];
+                  {
+                    id: 'step2',
+                    operation: 'me.block',
+                    input: { height: { $ref: 'step1.result.height' } },
+                    assertion: { path: 'result.value', operator: 'exists', expected: null },
+                  },
+                ]
+              : [
+                  {
+                    id: 'step1',
+                    operation: 'counter.set',
+                    input: { value: 7 },
+                    assertion: { path: 'result.value', operator: 'equals', expected: 7 },
+                  },
+                  {
+                    id: 'step2',
+                    operation: 'counter.get',
+                    input: {},
+                    assertion: {
+                      path: 'result.value',
+                      operator: 'equals',
+                      expected: { $ref: 'step1.result.value' },
+                    },
+                  },
+                ];
       const saved = await api<SavedTest>(
         convert ? `/scenarios/${selected!.id}` : '/scenarios',
         convert ? 'PUT' : 'POST',
@@ -374,6 +417,7 @@ export default function App() {
       );
       await refresh();
       setSelectedId(saved.id);
+      setMobileTestOpen(true);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -390,6 +434,7 @@ export default function App() {
       await api(`/tests/${selected.id}`, 'DELETE');
       const data = await refresh();
       setSelectedId(data.tests[0]?.id || '');
+      setMobileTestOpen(false);
       setModal(null);
       setToast('Test deleted. Previous run records are retained.');
     } catch (e) {
@@ -420,11 +465,31 @@ export default function App() {
   async function copyResponse() {
     if (!execution) return;
     try {
-      await navigator.clipboard.writeText(format(execution.output));
+      await copyText(format(execution.output));
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
       setToast('Clipboard access was denied by the browser.');
+    }
+  }
+  async function exportTest() {
+    if (!selected || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const document = await api<TransferDocument>(`/tests/${selected.id}/export`);
+      const destination = await exportJson(`me-workbench-${selected.id}.json`, document);
+      setToast(
+        destination === 'share'
+          ? 'Test definition ready to save or share.'
+          : 'Saved definition exported. Unsaved edits are not included.'
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
   }
   function showModal(next: typeof modal) {
@@ -511,6 +576,7 @@ export default function App() {
         <nav aria-label={t('Workspace navigation')}>
           <button
             className={cn('nav-item', page === 'workbench' && 'active')}
+            aria-current={page === 'workbench' ? 'page' : undefined}
             onClick={() => {
               setPage('workbench');
               setError('');
@@ -522,8 +588,10 @@ export default function App() {
           </button>
           <button
             className={cn('nav-item', page === 'tests' && 'active')}
+            aria-current={page === 'tests' ? 'page' : undefined}
             onClick={() => {
               setPage('tests');
+              setMobileTestOpen(false);
               setError('');
               if (!selected) setSelectedId(workspace.tests[0]?.id || '');
             }}
@@ -575,7 +643,13 @@ export default function App() {
             </span>
             <span>
               {environmentName}
-              <small>{realMode ? t('Read-only · mechain_400-1') : t('Simulated counter')}</small>
+              <small>
+                {evmMode
+                  ? t('Read-only · EVM 400')
+                  : realMode
+                    ? t('Read-only · mechain_400-1')
+                    : t('Simulated counter')}
+              </small>
             </span>
             <Settings2 size={16} />
           </button>
@@ -619,17 +693,26 @@ export default function App() {
             <span className="avatar">ME</span>
           </div>
         </header>
-        <main id="main" className="main-content">
+        <main
+          id="main"
+          className={cn('main-content', page === 'workbench' && guided && 'guided-content')}
+        >
           <div className="page-heading">
             <div>
               <div className="eyebrow">{t('BUILD · INSPECT · VERIFY')}</div>
               <div className="title-row">
-                <h1>{page === 'workbench' ? t('Workbench') : t('Tests')}</h1>
+                <h1>
+                  {page === 'workbench' ? t(guided ? 'Your first check' : 'Workbench') : t('Tests')}
+                </h1>
                 <span className="phase-tag">{t('Preview')}</span>
               </div>
               <p>
                 {page === 'workbench'
-                  ? t('A working request is the beginning of a reliable test.')
+                  ? t(
+                      guided
+                        ? 'Verify a network response, save your expectation, and check it again.'
+                        : 'A working request is the beginning of a reliable test.'
+                    )
                   : t('Your expectations, saved. Run them again whenever things change.')}
               </p>
             </div>
@@ -644,9 +727,13 @@ export default function App() {
             <span>
               {realMode ? (
                 <>
-                  <strong>{t('ME testnet · read-only.')}</strong>{' '}
+                  <strong>
+                    {evmMode ? t('ME EVM testnet · read-only.') : t('ME testnet · read-only.')}
+                  </strong>{' '}
                   {t(
-                    'Queries use official nodes and verify mechain_400-1. No wallet or transaction signing.'
+                    evmMode
+                      ? 'Queries verify EVM chain ID 400. No signing or transactions.'
+                      : 'Queries use official nodes and verify mechain_400-1. No wallet or transaction signing.'
                   )}{' '}
                 </>
               ) : (
@@ -677,304 +764,376 @@ export default function App() {
           )}
           {page === 'workbench' ? (
             <>
-              <div className="operation-header">
-                <div>
-                  <span className={cn('method-tag', meta.method === 'WRITE' && 'write')}>
-                    {meta.method}
-                  </span>
-                  <span className="operation-path">
-                    {operation.startsWith('me.')
-                      ? t('ME testnet')
-                      : `demo.${operation.split('.')[0]}`}
-                    <span>/</span>
-                    <strong>{operation.split('.')[1]}</strong>
-                  </span>
+              <div className="workspace-mode">
+                <p>
+                  {guided
+                    ? t('No wallet or test tokens needed.')
+                    : t('Edit requests, inspect JSON, and build more detailed tests.')}
+                </p>
+                <div className="transfer-actions">
+                  {!contractView && (
+                    <Button variant="secondary" onClick={() => chooseOperation('me.evm.read')}>
+                      {t('Read a contract')}
+                    </Button>
+                  )}
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      if (guided) setGuided(false);
+                      else {
+                        chooseOperation('me.status');
+                        setGuided(true);
+                      }
+                    }}
+                  >
+                    {guided ? t('Advanced workspace') : t('Guided network check')}
+                  </Button>
                 </div>
-                <span className="local-only">
-                  <span /> {realMode ? t('Official RPC query') : t('Local execution')}
-                </span>
               </div>
-              <div className="workbench-grid">
-                <section className="request-panel panel" aria-label={t('Request editor')}>
-                  <div className="panel-heading">
+              {guided ? (
+                <NetworkCheck
+                  online={online}
+                  onUpdated={refresh}
+                  onOpenTest={(id) => {
+                    setSelectedId(id);
+                    setPage('tests');
+                    setMobileTestOpen(true);
+                  }}
+                />
+              ) : contractView ? (
+                <ContractReader
+                  online={online}
+                  onUpdated={refresh}
+                  onSave={(value) => {
+                    setExecution(value);
+                    openSave(value);
+                  }}
+                />
+              ) : (
+                <>
+                  <label className="mobile-operation field">
+                    {t('Operation')}
+                    <select
+                      value={operation}
+                      disabled={busy}
+                      onChange={(event) => chooseOperation(event.target.value as Operation)}
+                    >
+                      {operations.map((op) => (
+                        <option key={op.id} value={op.id}>
+                          {op.id} — {t(op.name)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="operation-header">
                     <div>
-                      <Code2 size={17} />
-                      <h2>{t('Request')}</h2>
+                      <span className={cn('method-tag', meta.method === 'WRITE' && 'write')}>
+                        {meta.method}
+                      </span>
+                      <span className="operation-path">
+                        {operation.startsWith('me.')
+                          ? t('ME testnet')
+                          : `demo.${operation.split('.')[0]}`}
+                        <span>/</span>
+                        <strong>{operation.split('.')[1]}</strong>
+                      </span>
                     </div>
-                    <span className="panel-meta">{t(meta.name)}</span>
+                    <span className="local-only">
+                      <span /> {realMode ? t('Official RPC query') : t('Local execution')}
+                    </span>
                   </div>
-                  <div className="panel-tabs" role="tablist" aria-label={t('Request view')}>
-                    <button
-                      role="tab"
-                      aria-selected={requestTab === 'parameters'}
-                      onClick={() => setRequestTab('parameters')}
-                    >
-                      {' '}
-                      {t('Parameters')}
-                      <span className="tiny-tag">JSON</span>
-                    </button>
-                    <button
-                      role="tab"
-                      aria-selected={requestTab === 'reference'}
-                      onClick={() => setRequestTab('reference')}
-                    >
-                      {' '}
-                      {t('Reference')}{' '}
-                    </button>
-                  </div>
-                  {requestTab === 'parameters' ? (
-                    <div className="editor-wrap">
-                      <div className="editor-caption">
-                        <label htmlFor="request-json">{t('Request body')}</label>
+                  <div className="workbench-grid">
+                    <section className="request-panel panel" aria-label={t('Request editor')}>
+                      <div className="panel-heading">
+                        <div>
+                          <Code2 size={17} />
+                          <h2>{t('Request')}</h2>
+                        </div>
+                        <span className="panel-meta">{t(meta.name)}</span>
+                      </div>
+                      <div className="panel-tabs" role="tablist" aria-label={t('Request view')}>
                         <button
-                          onClick={() => {
-                            try {
-                              setInput(format(parseObject(input)));
-                              setError('');
-                            } catch (e) {
-                              setError((e as Error).message);
-                            }
-                          }}
+                          role="tab"
+                          aria-selected={requestTab === 'parameters'}
+                          onClick={() => setRequestTab('parameters')}
                         >
-                          <Braces size={13} /> {t('Format JSON')}{' '}
+                          {' '}
+                          {t('Parameters')}
+                          <span className="tiny-tag">JSON</span>
+                        </button>
+                        <button
+                          role="tab"
+                          aria-selected={requestTab === 'reference'}
+                          onClick={() => setRequestTab('reference')}
+                        >
+                          {' '}
+                          {t('Reference')}{' '}
                         </button>
                       </div>
-                      <div className="code-editor">
-                        <div className="line-numbers" aria-hidden="true">
-                          {input.split('\n').map((_, i) => (
-                            <div key={i}>{i + 1}</div>
-                          ))}
-                        </div>
-                        <textarea
-                          id="request-json"
-                          aria-label={t('Request parameters JSON')}
-                          value={input}
-                          onChange={(e) => setInput(e.target.value)}
-                          spellCheck={false}
-                          disabled={busy}
-                        />
-                      </div>
-                      <div className="editor-footer">
-                        <span className="mono">application/json</span>
-                        <span>UTF-8</span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="reference">
-                      <h3>{t(meta.name)}</h3>
-                      <p>{t(meta.description)}</p>
-                      <dl>
-                        <dt>{t('Operation')}</dt>
-                        <dd>{operation}</dd>
-                        <dt>{t('Parameters')}</dt>
-                        <dd>
-                          {meta.method === 'WRITE'
-                            ? t('value: non-negative safe integer')
-                            : operation === 'me.block'
-                              ? t('height: positive integer string; omit for latest')
-                              : t('Empty JSON object {}')}
-                        </dd>
-                        <dt>{t('Response path')}</dt>
-                        <dd>
-                          {operation === 'network.status' ? 'result.network' : 'result.value'}
-                        </dd>
-                        <dt>{t('Execution')}</dt>
-                        <dd>
-                          {realMode
-                            ? t('Official ME testnet, read-only')
-                            : t('Local simulator only')}
-                        </dd>
-                      </dl>
-                    </div>
-                  )}
-                  <div className="request-bottom">
-                    <div>
-                      <span className="request-hint">
-                        {meta.method === 'WRITE'
-                          ? t('Writes local demo state only.')
-                          : realMode
-                            ? t('Queries the official ME testnet. No signature needed.')
-                            : t('Read-only operation. No signature needed.')}
-                      </span>
-                      <Button onClick={() => void execute()} disabled={busy || !online}>
-                        {busy ? (
-                          <LoaderCircle size={15} className="spin" />
-                        ) : (
-                          <Play size={15} fill="currentColor" />
-                        )}{' '}
-                        {t('Run operation')}
-                        <kbd>⌘ ↵</kbd>
-                      </Button>
-                    </div>
-                  </div>
-                </section>
-                <section className="response-panel panel" aria-label={t('Operation response')}>
-                  <div className="panel-heading">
-                    <div>
-                      <Braces size={17} />
-                      <h2>{t('Response')}</h2>
-                    </div>
-                    {execution ? (
-                      <div className="response-meta">
-                        <Status status={execution.status} />
-                        <span>{execution.durationMs} ms</span>
-                      </div>
-                    ) : (
-                      <span className="panel-meta">
-                        {busy ? t('Executing…') : t('Waiting for a request')}
-                      </span>
-                    )}
-                  </div>
-                  <div
-                    className="panel-tabs response-tabs"
-                    role="tablist"
-                    aria-label={t('Response view')}
-                  >
-                    <button
-                      role="tab"
-                      aria-selected={tab === 'response'}
-                      onClick={() => setTab('response')}
-                    >
-                      {' '}
-                      {t('Response')}
-                      <span className="tiny-tag">JSON</span>
-                    </button>
-                    <button
-                      role="tab"
-                      aria-selected={tab === 'history'}
-                      onClick={() => setTab('history')}
-                    >
-                      {' '}
-                      {t('History')}
-                      <span className="tab-count">{activeExecutions.length}</span>
-                    </button>
-                    <button
-                      className="copy-button"
-                      disabled={!execution}
-                      onClick={() => void copyResponse()}
-                      aria-label={t('Copy response')}
-                    >
-                      {copied ? <Check size={15} /> : <Copy size={15} />}
-                    </button>
-                  </div>
-                  <div className="response-body">
-                    {tab === 'history' ? (
-                      <div className="history-list">
-                        {activeExecutions.length ? (
-                          activeExecutions.map((item) => (
+                      {requestTab === 'parameters' ? (
+                        <div className="editor-wrap">
+                          <div className="editor-caption">
+                            <label htmlFor="request-json">{t('Request body')}</label>
                             <button
-                              className="history-row"
-                              key={item.id}
                               onClick={() => {
-                                setExecution(item);
-                                setTab('response');
+                                try {
+                                  setInput(format(parseObject(input)));
+                                  setError('');
+                                } catch (e) {
+                                  setError((e as Error).message);
+                                }
                               }}
                             >
-                              <History size={15} />
-                              <span>
-                                {item.operation}
-                                <small>{clock(item.createdAt)}</small>
-                              </span>
-                              <Status status={item.status} />
-                              <ChevronRight size={14} />
+                              <Braces size={13} /> {t('Format JSON')}{' '}
                             </button>
-                          ))
+                          </div>
+                          <div className="code-editor">
+                            <div className="line-numbers" aria-hidden="true">
+                              {input.split('\n').map((_, i) => (
+                                <div key={i}>{i + 1}</div>
+                              ))}
+                            </div>
+                            <textarea
+                              id="request-json"
+                              aria-label={t('Request parameters JSON')}
+                              value={input}
+                              onChange={(e) => setInput(e.target.value)}
+                              spellCheck={false}
+                              disabled={busy}
+                            />
+                          </div>
+                          <div className="editor-footer">
+                            <span className="mono">application/json</span>
+                            <span>UTF-8</span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="reference">
+                          <h3>{t(meta.name)}</h3>
+                          <p>{t(meta.description)}</p>
+                          <dl>
+                            <dt>{t('Operation')}</dt>
+                            <dd>{operation}</dd>
+                            <dt>{t('Parameters')}</dt>
+                            <dd>
+                              {meta.method === 'WRITE'
+                                ? t('value: non-negative safe integer')
+                                : operation === 'me.block'
+                                  ? t('height: positive integer string; omit for latest')
+                                  : t('Empty JSON object {}')}
+                            </dd>
+                            <dt>{t('Response path')}</dt>
+                            <dd>
+                              {operation === 'network.status' ? 'result.network' : 'result.value'}
+                            </dd>
+                            <dt>{t('Execution')}</dt>
+                            <dd>
+                              {realMode
+                                ? t('Official ME testnet, read-only')
+                                : t('Local simulator only')}
+                            </dd>
+                          </dl>
+                        </div>
+                      )}
+                      <div className="request-bottom">
+                        <div>
+                          <span className="request-hint">
+                            {meta.method === 'WRITE'
+                              ? t('Writes local demo state only.')
+                              : realMode
+                                ? t('Queries the official ME testnet. No signature needed.')
+                                : t('Read-only operation. No signature needed.')}
+                          </span>
+                          <Button onClick={() => void execute()} disabled={busy || !online}>
+                            {busy ? (
+                              <LoaderCircle size={15} className="spin" />
+                            ) : (
+                              <Play size={15} fill="currentColor" />
+                            )}{' '}
+                            {t('Run operation')}
+                            <kbd>⌘ ↵</kbd>
+                          </Button>
+                        </div>
+                      </div>
+                    </section>
+                    <section className="response-panel panel" aria-label={t('Operation response')}>
+                      <div className="panel-heading">
+                        <div>
+                          <Braces size={17} />
+                          <h2>{t('Response')}</h2>
+                        </div>
+                        {execution ? (
+                          <div className="response-meta">
+                            <Status status={execution.status} />
+                            <span>{execution.durationMs} ms</span>
+                          </div>
+                        ) : (
+                          <span className="panel-meta">
+                            {busy ? t('Executing…') : t('Waiting for a request')}
+                          </span>
+                        )}
+                      </div>
+                      <div
+                        className="panel-tabs response-tabs"
+                        role="tablist"
+                        aria-label={t('Response view')}
+                      >
+                        <button
+                          role="tab"
+                          aria-selected={tab === 'response'}
+                          onClick={() => setTab('response')}
+                        >
+                          {' '}
+                          {t('Response')}
+                          <span className="tiny-tag">JSON</span>
+                        </button>
+                        <button
+                          role="tab"
+                          aria-selected={tab === 'history'}
+                          onClick={() => setTab('history')}
+                        >
+                          {' '}
+                          {t('History')}
+                          <span className="tab-count">{activeExecutions.length}</span>
+                        </button>
+                        <button
+                          className="copy-button"
+                          disabled={!execution}
+                          onClick={() => void copyResponse()}
+                          aria-label={t('Copy response')}
+                        >
+                          {copied ? <Check size={15} /> : <Copy size={15} />}
+                        </button>
+                      </div>
+                      <div className="response-body">
+                        {tab === 'history' ? (
+                          <div className="history-list">
+                            {activeExecutions.length ? (
+                              activeExecutions.map((item) => (
+                                <button
+                                  className="history-row"
+                                  key={item.id}
+                                  onClick={() => {
+                                    setExecution(item);
+                                    setTab('response');
+                                  }}
+                                >
+                                  <History size={15} />
+                                  <span>
+                                    {item.operation}
+                                    <small>{clock(item.createdAt)}</small>
+                                  </span>
+                                  <Status status={item.status} />
+                                  <ChevronRight size={14} />
+                                </button>
+                              ))
+                            ) : (
+                              <div className="empty-result">
+                                <History size={28} />
+                                <h3>{t('No requests yet')}</h3>
+                                <p>{t('Executed operations will appear here.')}</p>
+                              </div>
+                            )}
+                          </div>
+                        ) : execution ? (
+                          <JsonView value={execution.output} />
                         ) : (
                           <div className="empty-result">
-                            <History size={28} />
-                            <h3>{t('No requests yet')}</h3>
-                            <p>{t('Executed operations will appear here.')}</p>
+                            <div className="empty-icon">
+                              <Braces size={31} />
+                            </div>
+                            <h3>{busy ? t('Running your operation') : t('Ready when you are')}</h3>
+                            <p>
+                              {busy
+                                ? t('Waiting for the query response.')
+                                : t(
+                                    'Run an operation to inspect its response, then save it as a repeatable test.'
+                                  )}
+                            </p>
+                            <div className="empty-shortcut">
+                              <kbd>⌘</kbd>
+                              <kbd>↵</kbd>
+                              <span>{t('to run an operation')}</span>
+                            </div>
                           </div>
                         )}
                       </div>
-                    ) : execution ? (
-                      <JsonView value={execution.output} />
-                    ) : (
-                      <div className="empty-result">
-                        <div className="empty-icon">
-                          <Braces size={31} />
-                        </div>
-                        <h3>{busy ? t('Running your operation') : t('Ready when you are')}</h3>
-                        <p>
-                          {busy
-                            ? t('Waiting for the query response.')
-                            : t(
-                                'Run an operation to inspect its response, then save it as a repeatable test.'
-                              )}
-                        </p>
-                        <div className="empty-shortcut">
-                          <kbd>⌘</kbd>
-                          <kbd>↵</kbd>
-                          <span>{t('to run an operation')}</span>
-                        </div>
+                      <div className="response-bottom">
+                        <span>
+                          <span className="small-indicator" />
+                          {execution
+                            ? t('Completed at {time}', { time: clock(execution.createdAt) })
+                            : t('Results stay on your machine')}
+                        </span>
+                        <Button
+                          variant="secondary"
+                          onClick={() => openSave()}
+                          disabled={!execution || busy}
+                        >
+                          <Plus size={15} /> {t('Save as Test')}{' '}
+                        </Button>
                       </div>
-                    )}
+                    </section>
                   </div>
-                  <div className="response-bottom">
+                  <section className="workflow-strip" aria-label={t('Testing workflow')}>
+                    <div>
+                      <span className="step-number">01</span>
+                      <div>
+                        <h3>{t('Execute an operation')}</h3>
+                        <p>{t('Start with a query or a local write.')}</p>
+                      </div>
+                    </div>
+                    <ChevronRight size={15} />
+                    <div>
+                      <span className="step-number">02</span>
+                      <div>
+                        <h3>{t('Save an expectation')}</h3>
+                        <p>{t('Choose a response field and its value.')}</p>
+                      </div>
+                    </div>
+                    <ChevronRight size={15} />
+                    <div>
+                      <span className="step-number">03</span>
+                      <div>
+                        <h3>{t('Run it again')}</h3>
+                        <p>{t('See exactly what passed or changed.')}</p>
+                      </div>
+                    </div>
+                  </section>
+                  <div className="workspace-caption">
                     <span>
-                      <span className="small-indicator" />
-                      {execution
-                        ? t('Completed at {time}', { time: clock(execution.createdAt) })
-                        : t('Results stay on your machine')}
+                      <FlaskConical size={14} />
+                      {workspace.tests.length}{' '}
+                      {t(
+                        workspace.tests.length === 1
+                          ? 'one saved test in this workspace'
+                          : 'saved tests in this workspace'
+                      )}{' '}
                     </span>
-                    <Button variant="secondary" onClick={openSave} disabled={!execution || busy}>
-                      <Plus size={15} /> {t('Save as Test')}{' '}
-                    </Button>
+                    <button
+                      onClick={() => {
+                        setPage('tests');
+                        if (!selected) setSelectedId(workspace.tests[0]?.id || '');
+                      }}
+                    >
+                      {' '}
+                      {t('Open tests')} <ChevronRight size={14} />
+                    </button>
                   </div>
-                </section>
-              </div>
-              <section className="workflow-strip" aria-label={t('Testing workflow')}>
-                <div>
-                  <span className="step-number">01</span>
-                  <div>
-                    <h3>{t('Execute an operation')}</h3>
-                    <p>{t('Start with a query or a local write.')}</p>
-                  </div>
-                </div>
-                <ChevronRight size={15} />
-                <div>
-                  <span className="step-number">02</span>
-                  <div>
-                    <h3>{t('Save an expectation')}</h3>
-                    <p>{t('Choose a response field and its value.')}</p>
-                  </div>
-                </div>
-                <ChevronRight size={15} />
-                <div>
-                  <span className="step-number">03</span>
-                  <div>
-                    <h3>{t('Run it again')}</h3>
-                    <p>{t('See exactly what passed or changed.')}</p>
-                  </div>
-                </div>
-              </section>
-              <div className="workspace-caption">
-                <span>
-                  <FlaskConical size={14} />
-                  {workspace.tests.length}{' '}
-                  {t(
-                    workspace.tests.length === 1
-                      ? 'one saved test in this workspace'
-                      : 'saved tests in this workspace'
-                  )}{' '}
-                </span>
-                <button
-                  onClick={() => {
-                    setPage('tests');
-                    if (!selected) setSelectedId(workspace.tests[0]?.id || '');
-                  }}
-                >
-                  {' '}
-                  {t('Open tests')} <ChevronRight size={14} />
-                </button>
-              </div>
+                </>
+              )}
             </>
           ) : (
             <>
               <div className="tests-toolbar">
-                <Button variant="secondary" disabled={busy} onClick={() => void createScenario()}>
-                  {t('Create scenario')}
-                </Button>
+                <div className="transfer-actions">
+                  <Button variant="secondary" disabled={busy} onClick={() => void createScenario()}>
+                    {t('Create scenario')}
+                  </Button>
+                  <Button variant="secondary" disabled={busy} onClick={() => setImportOpen(true)}>
+                    <Upload size={15} /> {t('Import test')}
+                  </Button>
+                </div>
                 <div className="tests-summary">
                   <strong>{workspace.tests.length}</strong>{' '}
                   {t(workspace.tests.length === 1 ? 'one saved test' : 'saved tests')}{' '}
@@ -993,7 +1152,7 @@ export default function App() {
                   />
                 </label>
               </div>
-              <div className="tests-grid">
+              <div className={cn('tests-grid', mobileTestOpen && selected && 'mobile-test-open')}>
                 <section className="test-list panel" aria-label={t('Saved tests')}>
                   <div className="panel-heading">
                     <div>
@@ -1010,7 +1169,10 @@ export default function App() {
                         <button
                           key={test.id}
                           disabled={busy}
-                          onClick={() => setSelectedId(test.id)}
+                          onClick={() => {
+                            setSelectedId(test.id);
+                            setMobileTestOpen(true);
+                          }}
                           className={cn('test-row', selectedId === test.id && 'selected')}
                         >
                           <span className="test-file-icon">
@@ -1045,7 +1207,19 @@ export default function App() {
                     <span>{t('Create tests from a Workbench response.')}</span>
                   </div>
                 </section>
-                <section className="test-detail panel" aria-label={t('Test editor')}>
+                <section
+                  className="test-detail panel"
+                  aria-label={t('Test editor')}
+                  ref={testDetailRef}
+                  tabIndex={-1}
+                >
+                  <button
+                    className="mobile-tests-back"
+                    disabled={busy}
+                    onClick={() => setMobileTestOpen(false)}
+                  >
+                    <ChevronLeft size={16} /> {t('Saved tests')}
+                  </button>
                   {selected ? (
                     <>
                       <div className="panel-heading">
@@ -1053,13 +1227,23 @@ export default function App() {
                           <Settings2 size={17} />
                           <h2>{t('Test configuration')}</h2>
                         </div>
-                        <button
-                          className="icon-button danger"
-                          onClick={() => showModal('delete')}
-                          aria-label={t('Delete selected test')}
-                        >
-                          <Trash2 size={16} />
-                        </button>
+                        <div className="transfer-actions">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => void exportTest()}
+                          >
+                            <Download size={15} /> {t('Export saved test')}
+                          </Button>
+                          <button
+                            className="icon-button danger"
+                            onClick={() => showModal('delete')}
+                            aria-label={t('Delete selected test')}
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
                       </div>
                       {selected.steps ? (
                         <ScenarioEditor
@@ -1082,9 +1266,11 @@ export default function App() {
                               </span>
                               <code>{selected.operation}</code>
                               <span className="local-only">
-                                {selected.operation.startsWith('me.')
-                                  ? t('ME testnet')
-                                  : t('Local demo')}
+                                {selected.operation === 'me.evm.read'
+                                  ? t('ME EVM testnet')
+                                  : selected.operation.startsWith('me.')
+                                    ? t('ME testnet')
+                                    : t('Local demo')}
                               </span>
                             </div>
                             {assertionFields}
@@ -1304,7 +1490,7 @@ export default function App() {
           {realMode && (
             <div>
               <span>{t('Expected chain ID')}</span>
-              <code>mechain_400-1</code>
+              <code>{evmMode ? '400' : 'mechain_400-1'}</code>
             </div>
           )}
           {!realMode && (
@@ -1316,7 +1502,7 @@ export default function App() {
           {realMode && (
             <div>
               <span>{t('Official RPC')}</span>
-              <code>beta-hub-26657.explorer-testnet.me</code>
+              <code>{evmMode ? '118.175.0.249:8545' : 'beta-hub-26657.explorer-testnet.me'}</code>
             </div>
           )}
           <div>
@@ -1325,13 +1511,15 @@ export default function App() {
           </div>
         </div>
         <p className="environment-explainer">
-          {realMode
-            ? t(
-                'Each query verifies the chain ID. Last successful query is historical evidence, not a live connection guarantee. No signing or balance query is enabled.'
-              )
-            : t(
-                'Changes persist on this machine. Resetting restores the counter to 7 without deleting tests or history.'
-              )}
+          {evmMode
+            ? t('Queries verify EVM chain ID 400. No signing or transactions.')
+            : realMode
+              ? t(
+                  'Each query verifies the chain ID. Last successful query is historical evidence, not a live connection guarantee. No signing or balance query is enabled.'
+                )
+              : t(
+                  'Changes persist on this machine. Resetting restores the counter to 7 without deleting tests or history.'
+                )}
         </p>
         {dialogError && (
           <p className="field-error" role="alert">
@@ -1354,45 +1542,49 @@ export default function App() {
         open={modal === 'guide'}
         onOpenChange={(value) => !value && setModal(null)}
         title={t('Your first repeatable test')}
-        description={t('A short walkthrough of the phase-one demo.')}
+        description={t('Verify a network response, save your expectation, and check it again.')}
       >
         <ol className="guide-steps">
           <li>
             <span>1</span>
             <div>
-              <strong>{t('Read the counter')}</strong>
-              <p>{t('Select counter.get and run the operation. The initial demo value is 7.')}</p>
+              <strong>{t('Check the network')}</strong>
+              <p>{t('Ask the official node which network it serves. No wallet or JSON needed.')}</p>
             </div>
           </li>
           <li>
             <span>2</span>
             <div>
-              <strong>{t('Save your expectation')}</strong>
-              <p>{t('Select Save as Test. Keep result.value equal to 7, then save.')}</p>
+              <strong>{t('Save the check')}</strong>
+              <p>
+                {t(
+                  'Once verified, name and save your check. The expected network ID is filled in for you.'
+                )}
+              </p>
             </div>
           </li>
           <li>
             <span>3</span>
             <div>
-              <strong>{t('Change the state')}</strong>
-              <p>{t('Select counter.set, change value to 8, and run the operation.')}</p>
-            </div>
-          </li>
-          <li>
-            <span>4</span>
-            <div>
-              <strong>{t('Catch the change')}</strong>
+              <strong>{t('Run it again')}</strong>
               <p>
-                {' '}
                 {t(
-                  'Open Tests and run the saved test. Compare expected 7 with actual 8. Reset the demo counter to make it pass again.'
-                )}{' '}
+                  'Each run asks the node again and checks that its network ID is still mechain_400-1.'
+                )}
               </p>
             </div>
           </li>
         </ol>
         <div className="dialog-actions">
-          <Button onClick={() => setModal(null)}>{t('Start in workspace')}</Button>
+          <Button
+            onClick={() => {
+              setModal(null);
+              chooseOperation('me.status');
+              setGuided(true);
+            }}
+          >
+            {t('Guided network check')}
+          </Button>
         </div>
       </Dialog>
       <Dialog
@@ -1418,6 +1610,22 @@ export default function App() {
           </Button>
         </div>
       </Dialog>
+      {importOpen && (
+        <ImportTest
+          onClose={() => setImportOpen(false)}
+          onImported={async (saved) => {
+            try {
+              await refresh();
+              setSelectedId(saved.id);
+              setMobileTestOpen(true);
+              setPage('tests');
+              setToast('Test imported. Review it before running.');
+            } catch (e) {
+              setError((e as Error).message);
+            }
+          }}
+        />
+      )}
       {toast && (
         <div
           className={cn(

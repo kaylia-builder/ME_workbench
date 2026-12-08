@@ -1,4 +1,7 @@
-export type Operation = 'counter.get' | 'counter.set' | 'network.status' | 'me.status' | 'me.block';
+export type Operation =
+  'counter.get' | 'counter.set' | 'network.status' | 'me.status' | 'me.block' | 'me.evm.read';
+export const networkForOperation = (op: Operation) =>
+  op === 'me.evm.read' ? 'me-evm-400' : op.startsWith('me.') ? 'mechain_400-1' : 'local-demo';
 export type AssertionOperator = 'equals' | 'exists';
 export interface Assertion {
   path: string;
@@ -21,6 +24,16 @@ export interface ScenarioStep {
   operation: Operation;
   input: Record<string, unknown>;
   assertion: Assertion;
+}
+export interface TransferDocument {
+  format: 'me-workbench-test';
+  version: 1;
+  test: {
+    kind: 'single' | 'scenario';
+    name: string;
+    networkId: 'local-demo' | 'mechain_400-1' | 'me-evm-400';
+    steps: ScenarioStep[];
+  };
 }
 export interface StepResult {
   stepId: string;
@@ -69,6 +82,13 @@ export const operations: {
   description: string;
   input: string;
 }[] = [
+  {
+    id: 'me.evm.read',
+    name: 'Read a contract',
+    method: 'QUERY',
+    description: 'Call a read-only EVM contract method on ME testnet.',
+    input: '{}',
+  },
   {
     id: 'me.status',
     name: 'ME testnet status',

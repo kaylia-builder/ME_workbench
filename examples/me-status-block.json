@@ -1,0 +1,27 @@
+{
+  "format": "me-workbench-test",
+  "version": 1,
+  "test": {
+    "kind": "scenario",
+    "name": "ME testnet: verify network and read its reported block",
+    "networkId": "mechain_400-1",
+    "steps": [
+      {
+        "id": "network",
+        "operation": "me.status",
+        "input": {},
+        "assertion": {
+          "path": "result.value",
+          "operator": "equals",
+          "expected": "mechain_400-1"
+        }
+      },
+      {
+        "id": "block",
+        "operation": "me.block",
+        "input": { "height": { "$ref": "network.result.height" } },
+        "assertion": { "path": "result.hash", "operator": "exists", "expected": null }
+      }
+    ]
+  }
+}

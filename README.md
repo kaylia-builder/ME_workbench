@@ -4,13 +4,21 @@ ME_workbench 项目工作区。
 
 ## 本地 Demo
 
-当前已接入真实 ME 测试网只读查询：`me.status` 和 `me.block`，支持执行、保存测试、重新请求节点并断言。计数器操作仍为明确标记的本地模拟器；尚未接入钱包、签名、交易或余额查询。
+默认打开三步引导：**检查 ME 网络 → 保存网络检查 → 再次运行**，先看状态摘要，按需展开 JSON。「高级工作台」保留原有请求编辑、模拟器和自定义测试。[首次使用说明与易用性测试任务](docs/GUIDED_CHECK.md)。
+
+当前支持 ME Hub 查询 `me.status`、`me.block`，以及新增的 EVM 合约只读入口 `me.evm.read`。合约入口支持导入 ABI、生成方法参数表单、解码返回值、保存和重跑测试。[合约查询操作说明与验证范围](docs/CONTRACT_READ.md)。目前还缺经过确认的已部署示例地址，真实合约成功调用尚未验收。计数器仍为本地模拟器；尚未接入钱包、签名、交易或原生 MEC 余额查询。
 
 [真实 ME 查询操作说明与验证记录](docs/ME_READONLY.md)
 
 界面右上角支持 English、简体中文、Português、Español、Deutsch，选择会保存在本机；代码参数与原始链上响应保持不变。[多语言说明](docs/LANGUAGES.md)
 
 测试页现支持多步骤场景：添加/调整步骤、引用前一步响应、顺序运行、失败后跳过和步骤报告。旧单操作测试继续可用。[场景操作说明](docs/SCENARIOS.md)
+
+现已适配手机：操作选择、查询、保存测试、重跑和报告阅读，支持五种语言。测试列表与详情在手机上分开显示。[手机使用说明与英文测试清单](docs/MOBILE.md)。当前仍为本地预览，尚未提供公网测试链接。
+
+新增 **iOS / Android App 基础工程**：共用现有 React 界面，通过 HTTPS 和访问令牌连接私有工作台服务器，支持原生复制与测试 JSON 分享。运行 `npm run mobile:ios` / `npm run mobile:android` 打开对应工程；完整构建步骤、当前验证范围和待完成事项见 [Native app guide (English)](docs/NATIVE_APPS.md)。目前还未部署公网后端，手机端完整使用流程和上架尚未完成。
+
+测试页支持 JSON 导入导出：校验文件后创建新副本，保留步骤引用与网络绑定；导入不会自动执行。[导入导出说明与示例](docs/IMPORT_EXPORT.md)。
 
 ```sh
 npm install

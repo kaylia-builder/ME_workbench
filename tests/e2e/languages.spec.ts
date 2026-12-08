@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('five languages persist, translate dialogs, preserve JSON and run tests', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: 'counter.get', exact: true }).click();
   const variants = [
     {
       code: 'en',
@@ -47,6 +48,7 @@ test('five languages persist, translate dialogs, preserve JSON and run tests', a
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await page.reload();
+    await page.getByRole('button', { name: 'counter.get', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', variant.code);
     for (const width of [1440, 768, 390]) {
       await page.setViewportSize({ width, height: 960 });

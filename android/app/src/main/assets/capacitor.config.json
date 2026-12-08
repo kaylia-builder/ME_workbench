@@ -1,0 +1,9 @@
+{
+	"appId": "dev.kaylia.meworkbench",
+	"appName": "ME Workbench",
+	"webDir": "dist",
+	"backgroundColor": "#0f0f0f",
+	"ios": {
+		"contentInset": "never"
+	}
+}

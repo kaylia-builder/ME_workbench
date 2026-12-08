@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { operations, type SavedTest, type ScenarioStep, type TestRun } from '../../shared/types';
+import {
+  networkForOperation,
+  operations,
+  type SavedTest,
+  type ScenarioStep,
+  type TestRun,
+} from '../../shared/types';
 import { api } from '../api/client';
 import { useI18n } from '../i18n';
 import { Button } from './ui/button';
@@ -40,7 +46,9 @@ export function ScenarioEditor({
     setError('');
   }, [test]);
   const real = test.operation.startsWith('me.');
-  const allowed = operations.filter((op) => op.id.startsWith('me.') === real);
+  const allowed = operations.filter(
+    (op) => networkForOperation(op.id) === networkForOperation(test.operation)
+  );
   function change(index: number, patch: Partial<Draft>) {
     setSteps((current) => current.map((step, i) => (i === index ? { ...step, ...patch } : step)));
   }

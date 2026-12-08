@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ME Workbench</string>
+    <string name="title_activity_main">ME Workbench</string>
+    <string name="package_name">dev.kaylia.meworkbench</string>
+    <string name="custom_url_scheme">dev.kaylia.meworkbench</string>
+</resources>

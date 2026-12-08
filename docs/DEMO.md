@@ -17,7 +17,7 @@ Open http://127.0.0.1:5173. The Vite frontend proxies `/api` requests to the Fas
 
 ## Try the complete workflow
 
-1. Open **Workbench**, select **counter.get**, and choose **Run operation**. A fresh workspace returns 7.
+1. Open **Workbench**, choose **Advanced workspace**, select **counter.get**, and choose **Run operation**. A fresh workspace returns 7. The current default guided ME check is separate from this historical local demo.
 2. Choose **Save as Test**, name the test, and keep `result.value` **Equals** `7`. Select **Save test**.
 3. Open **Tests**, select the saved test, and run it. The assertion passes.
 4. Return to **Workbench**, select **counter.set**, change the body to `{"value":8}`, and run the operation. This updates local demo state only.
