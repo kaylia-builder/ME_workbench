@@ -29,6 +29,23 @@ Contract ABI|合约 ABI|ABI do contrato|ABI del contrato|Vertrags-ABI
 Load ABI|加载 ABI|Carregar ABI|Cargar ABI|ABI laden
 Use ERC20 read methods|使用 ERC20 查询接口|Usar consultas ERC20|Usar consultas ERC20|ERC20-Lesemethoden nutzen
 Contract address|合约地址|Endereço do contrato|Dirección del contrato|Vertragsadresse
+Contract|合约|Contrato|Contrato|Vertrag
+Write contract|写入合约|Escrever contrato|Escribir contrato|Vertrag schreiben
+Only view and pure methods are listed for reads. Writes use nonpayable or payable methods and are signed by the server test account.|只读模式仅列出 view/pure 方法；写入使用 nonpayable/payable 方法，由服务端测试账户签名。|Leituras listam apenas view/pure; escritas usam nonpayable/payable e são assinadas pela conta de teste do servidor.|Las lecturas solo listan view/pure; las escrituras usan nonpayable/payable y las firma la cuenta de prueba del servidor.|Lesen listet nur view/pure; Schreiben nutzt nonpayable/payable und wird vom Testkonto des Servers signiert.
+Cannot be undone.|不可撤销。|Não pode ser anulado.|No se puede deshacer.|Kann nicht rückgängig gemacht werden.
+Write + read|写入 + 读取|Escrita + leitura|Escritura + lectura|Schreiben + Lesen
+On-chain|链上|On-chain|On-chain|On-chain
+Adds a copy.|添加副本。|Adiciona uma cópia.|Añade una copia.|Fügt eine Kopie hinzu.
+Assertion|断言|Asserção|Aserción|Prüfung
+No executions.|暂无执行记录。|Sem execuções.|Sin ejecuciones.|Keine Ausführungen.
+Guide|指南|Guia|Guía|Anleitung
+No baseline.|无基线|Sem base|Sin base|Keine Basis
+Saves this request.|保存此请求。|Guarda este pedido.|Guarda esta solicitud.|Speichert diese Anfrage.
+Desktop preview available.|桌面版可用。|Pré-visualização no computador disponível.|Vista previa de escritorio disponible.|Desktop-Vorschau verfügbar.
+Rerun to finish|重跑以完成|Execute novamente para concluir|Vuelve a ejecutar para terminar|Erneut ausführen zum Abschließen
+Signs real transactions.|会签名真实交易。|Assina transações reais.|Firma transacciones reales.|Signiert echte Transaktionen.
+Runs all steps.|运行所有步骤。|Executa todos os passos.|Ejecuta todos los pasos.|Führt alle Schritte aus.
+Creates two steps.|创建两个步骤。|Cria dois passos.|Crea dos pasos.|Erstellt zwei Schritte.
 Read method|查询方法|Método de leitura|Método de lectura|Lesemethode
 Argument|参数|Argumento|Argumento|Argument
 Block height (optional)|区块高度（选填）|Altura de bloco (opcional)|Altura del bloque (opcional)|Blockhöhe (optional)
@@ -222,6 +239,20 @@ Local workspace|本地工作区|Espaço de trabalho local|Espacio de trabajo loc
 Personal project|个人项目|Projeto pessoal|Proyecto personal|Persönliches Projekt
 LOCAL|本地|LOCAL|LOCAL|LOKAL
 Workspace|工作区|Espaço de trabalho|Espacio de trabajo|Arbeitsbereich
+Contract testing|合约测试|Testes de contrato|Pruebas de contrato|Vertragstests
+Console|控制台|Consola|Consola|Konsole
+Guided|引导|Guiado|Guiado|Geführt
+Check network|检查网络|Verificar rede|Comprobar red|Netzwerk prüfen
+Verified|已验证|Verificado|Verificado|Bestätigt
+Step failed|步骤失败|Passo falhou|Paso fallido|Schritt fehlgeschlagen
+Run check|运行检查|Executar verificação|Ejecutar comprobación|Prüfung ausführen
+Save check|保存检查|Guardar verificação|Guardar comprobación|Prüfung speichern
+Open in Tests|在测试中打开|Abrir em Testes|Abrir en Pruebas|In Tests öffnen
+Check first.|请先检查。|Verifique primeiro.|Comprueba primero.|Zuerst prüfen.
+Save|保存|Guardar|Guardar|Speichern
+Run|运行|Executar|Ejecutar|Ausführen
+Local|本地|Local|Local|Lokal
+Details|详情|Detalhes|Detalles|Details
 Workspace navigation|工作区导航|Navegação do espaço de trabalho|Navegación del espacio de trabajo|Arbeitsbereichsnavigation
 Workbench|工作台|Bancada|Banco de trabajo|Werkbank
 Tests|测试|Testes|Pruebas|Tests

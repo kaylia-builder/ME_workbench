@@ -6,6 +6,7 @@ import { api } from '../api/client';
 import { useI18n } from '../i18n';
 import { Button } from './ui/button';
 import { TransactionCheck } from './TransactionCheck';
+import { InfoTip } from './ui/info';
 
 const PAGE = 20;
 const label = (status: string) => status[0].toUpperCase() + status.slice(1);
@@ -138,9 +139,9 @@ export function Activity({
   return (
     <section className="panel activity-panel" aria-label={t('Run history')}>
       <div className="activity-head">
-        <div>
+        <div className="card-title-row">
           <h2>{t('Run history')}</h2>
-          <p className="scenario-help">{t('Review saved runs and their step results.')}</p>
+          <InfoTip>{t('Review saved runs and their step results.')}</InfoTip>
         </div>
         <div className="activity-actions">
           <label className="field activity-filter">
@@ -175,7 +176,6 @@ export function Activity({
       {runs && !runs.length && (
         <div className="activity-empty">
           <p>{t('No saved runs yet.')}</p>
-          <p className="scenario-help">{t('Run a test or scenario to see it here.')}</p>
         </div>
       )}
       {runs && runs.length > 0 && (
@@ -384,21 +384,24 @@ function RunReport({
       {run.status === 'pending' &&
         run.steps &&
         !run.steps.some((step) => step.status === 'pending') && (
-          <p className="scenario-help">
-            {t(
-              'The write is confirmed. Rerun the scenario to complete the steps that were skipped.'
-            )}
-          </p>
+          <div className="card-title-row">
+            <span className="status pending">{t('Rerun to finish')}</span>
+            <InfoTip>
+              {t(
+                'The write is confirmed. Rerun the scenario to complete the steps that were skipped.'
+              )}
+            </InfoTip>
+          </div>
         )}
       <section className="comparison-section" aria-label={t('Compare with')}>
         <div className="comparison-section-head">
-          <div>
+          <div className="card-title-row">
             <h3>{t('Compare with')}</h3>
-            <p className="scenario-help">
+            <InfoTip>
               {t(
                 'Volatile fields ignored: timestamps, durations, block height, block hash, transaction hash, nonce and gas used.'
               )}
-            </p>
+            </InfoTip>
           </div>
           {candidates.length > 0 && (
             <label className="field activity-filter">
@@ -414,7 +417,7 @@ function RunReport({
           )}
         </div>
         {!comparison && (
-          <p className="scenario-help">{t('No earlier run to compare with yet.')}</p>
+          <p className="scenario-help">{t('No baseline.')}</p>
         )}
         {comparison && <ComparisonTable comparison={comparison} />}
       </section>

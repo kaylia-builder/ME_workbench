@@ -63,13 +63,13 @@ for (const width of [1440, 390]) {
     try {
       await page.goto('/');
       await expect(
-        page.getByRole('heading', { name: 'Your first check', exact: true })
+        page.getByRole('heading', { name: 'Workbench', exact: true })
       ).toBeVisible();
       await expect(page.getByLabel('Request parameters JSON')).not.toBeVisible();
       await expect(
-        page.getByRole('button', { name: 'Save network check', exact: true })
+        page.getByRole('button', { name: 'Save check', exact: true })
       ).toBeDisabled();
-      const check = page.getByRole('button', { name: 'Check ME network', exact: true });
+      const check = page.getByRole('button', { name: 'Check network', exact: true });
       await expect(check).toBeEnabled();
       const rect = await check.boundingBox();
       expect(
@@ -79,7 +79,7 @@ for (const width of [1440, 390]) {
       await page.screenshot({ path: `test-results/guided-start-${width}.png`, fullPage: true });
       await check.click();
       await expect(
-        page.getByRole('heading', { name: 'ME testnet verified', exact: true })
+        page.getByRole('heading', { name: 'Verified', exact: true })
       ).toBeVisible();
       await expect(page.locator('.network-summary')).toContainText('101');
       await expect(page.locator('.network-summary pre')).not.toBeVisible();
@@ -88,7 +88,7 @@ for (const width of [1440, 390]) {
         (response) =>
           response.url().endsWith('/api/tests') && response.request().method() === 'POST'
       );
-      await page.getByRole('button', { name: 'Save network check', exact: true }).click();
+      await page.getByRole('button', { name: 'Save check', exact: true }).click();
       savedId = (await (await created).json()).id;
       const saved = (await (await request.get('/api/workspace')).json()).tests.find(
         (item: { id: string }) => item.id === savedId
@@ -98,12 +98,12 @@ for (const width of [1440, 390]) {
         operator: 'equals',
         expected: 'mechain_400-1',
       });
-      await page.getByRole('button', { name: 'Run saved check', exact: true }).click();
+      await page.getByRole('button', { name: 'Run check', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Check passed', exact: true })).toBeVisible();
       expect(reads).toBe(2);
       await expect(page.locator('.network-summary')).toContainText('102');
       failRun = true;
-      await page.getByRole('button', { name: 'Run saved check', exact: true }).click();
+      await page.getByRole('button', { name: 'Run check', exact: true }).click();
       await expect(
         page.getByRole('heading', { name: 'Check could not complete', exact: true })
       ).toBeVisible();
@@ -112,11 +112,11 @@ for (const width of [1440, 390]) {
       ).not.toBeVisible();
       await expect(page.locator('.network-summary')).not.toBeVisible();
       failRun = false;
-      await page.getByRole('button', { name: 'Run saved check', exact: true }).click();
+      await page.getByRole('button', { name: 'Run check', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Check passed', exact: true })).toBeVisible();
       expect(reads).toBe(4);
       await page.screenshot({ path: `test-results/guided-passed-${width}.png`, fullPage: true });
-      await page.getByRole('button', { name: 'Open this check in Tests', exact: true }).click();
+      await page.getByRole('button', { name: 'Open in Tests', exact: true }).click();
       await expect(page.getByLabel('Test name', { exact: true })).toHaveValue(name);
       await page.reload();
       await page.locator('.sidebar nav button').nth(1).click();
@@ -136,10 +136,10 @@ test('first-use check: failures cannot be saved and five languages fit small pho
     route.fulfill({ status: 502, json: { error: 'fetch failed' } })
   );
   await page.goto('/');
-  await page.getByRole('button', { name: 'Check ME network', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('This step could not complete');
+  await page.getByRole('button', { name: 'Check network', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Step failed');
   await expect(
-    page.getByRole('button', { name: 'Save network check', exact: true })
+    page.getByRole('button', { name: 'Save check', exact: true })
   ).toBeDisabled();
   for (const locale of ['en', 'zh-CN', 'pt', 'es', 'de']) {
     await page.locator('.language-control select').selectOption(locale);

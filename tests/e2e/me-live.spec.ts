@@ -10,7 +10,6 @@ test('live ME query → save → rerun → reload → wrong expectation fails', 
   try {
     await page.goto('/');
     await page.getByRole('button', { name: 'me.status', exact: true }).click();
-    await expect(page.locator('.demo-notice')).toContainText('ME testnet · read-only');
     await page.getByRole('button', { name: 'Run operation' }).click();
     await expect(page.locator('.response-body')).toContainText('mechain_400-1', {
       timeout: 20_000,

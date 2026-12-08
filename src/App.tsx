@@ -29,15 +29,14 @@ import {
   Plus,
   RotateCcw,
   Settings2,
-  ShieldCheck,
   Terminal,
   Trash2,
   Upload,
   X,
-  Zap,
 } from 'lucide-react';
 import { Button } from './components/ui/button';
 import { Dialog } from './components/ui/dialog';
+import { InfoTip } from './components/ui/info';
 import { api } from './api/client';
 import { copyText, exportJson } from './lib/device';
 import { cn } from './lib/utils';
@@ -619,8 +618,12 @@ export default function App() {
         <label className="field">
           {' '}
           {t('Expected value')}{' '}
-          <span className="field-note">{t('Valid JSON, e.g. 7 or "me-demo"')}</span>
-          <input className="mono" value={expected} onChange={(e) => setExpected(e.target.value)} />
+          <input
+            className="mono"
+            placeholder="JSON"
+            value={expected}
+            onChange={(e) => setExpected(e.target.value)}
+          />
         </label>
       )}
     </>
@@ -646,9 +649,8 @@ export default function App() {
         <div className="brand">
           <img src="/favicon.svg" alt="" />
           <div>
-            ME Workbench<span>{t('Developer workspace')}</span>
+            ME Workbench<span>{t('Contract testing')}</span>
           </div>
-          <span className="version">v0.1</span>
         </div>
         <div className="workspace-switch">
           <span className="workspace-icon">
@@ -656,10 +658,9 @@ export default function App() {
           </span>
           <span>
             {' '}
-            {t('Local workspace')}
-            <small>{t('Personal project')}</small>
+            {t('Workspace')}
+            <small>{environmentName}</small>
           </span>
-          <span className="local-label">{t('LOCAL')}</span>
         </div>
         <div className="nav-label">{t('Workspace')}</div>
         <nav aria-label={t('Workspace navigation')}>
@@ -752,15 +753,9 @@ export default function App() {
           );
         })}
         <div className="sidebar-bottom">
-          <div className="sidebar-note">
-            <Code2 size={18} />
-            <strong>{t('From request to regression test.')}</strong>
-            <p>{t('Run an operation. Save what should happen. Check it again.')}</p>
-            <button onClick={() => showModal('guide')}>
-              {' '}
-              {t('Read the quick guide')} <BookOpen size={13} />
-            </button>
-          </div>
+          <button className="sidebar-guide" onClick={() => showModal('guide')}>
+            <BookOpen size={14} /> {t('Guide')}
+          </button>
           <button className="environment-button" onClick={() => showModal('environment')}>
             <span className="environment-icon">
               <Database size={17} />
@@ -768,26 +763,18 @@ export default function App() {
             <span>
               {environmentName}
               <small>
-                {evmMode
-                  ? t('EVM 400 · testnet')
-                  : realMode
-                    ? t('Read-only · mechain_400-1')
-                    : t('Simulated counter')}
+                {evmMode ? '400' : realMode ? 'mechain_400-1' : t('Local')}
               </small>
             </span>
             <Settings2 size={16} />
           </button>
-          <div className="sidebar-footer">
-            <span>ME Workbench</span>
-            <span>{t('Phase 01')}</span>
-          </div>
         </div>
       </aside>
       <div className="main-shell">
         <header className="topbar">
           <div className="breadcrumb">
             <Layers2 size={16} />
-            <span>{t('Local workspace')}</span>
+            <span>{t('Workspace')}</span>
             <span className="slash">/</span>
             <strong>
               {page === 'workbench'
@@ -836,64 +823,40 @@ export default function App() {
               <div className="title-row">
                 <h1>
                   {page === 'workbench'
-                    ? t(guided ? 'Your first check' : 'Workbench')
+                    ? t('Workbench')
                     : page === 'activity'
                       ? route.runId
                         ? t('Run report')
                         : t('Activity')
                       : t('Tests')}
                 </h1>
-                <span className="phase-tag">{t('Preview')}</span>
               </div>
-              <p>
-                {page === 'workbench'
-                  ? t(
-                      guided
-                        ? 'Verify a network response, save your expectation, and check it again.'
-                        : 'A working request is the beginning of a reliable test.'
-                    )
-                  : page === 'activity'
-                    ? route.runId
-                      ? t('Review the steps, assertions and transactions from this run.')
-                      : t('Review saved runs and their step results.')
-                    : t('Your expectations, saved. Run them again whenever things change.')}
-              </p>
             </div>
             {page !== 'activity' && (
-              <Button variant="secondary" onClick={() => showModal('environment')}>
-                <Database size={15} />
-                <span>{environmentName}</span>
-                <ChevronDown size={14} />
-              </Button>
+              <div className="heading-actions">
+                <Button variant="secondary" onClick={() => showModal('environment')}>
+                  <Database size={15} />
+                  <span>{environmentName}</span>
+                  <ChevronDown size={14} />
+                </Button>
+                <InfoTip>
+                  <p>
+                    {evmMode
+                      ? t(
+                          'Queries and confirmed writes use ME EVM chain ID 400. The server signs with its test account.'
+                        )
+                      : realMode
+                        ? t(
+                            'Queries use official nodes and verify mechain_400-1. No wallet or transaction signing.'
+                          )
+                        : t(
+                            'Operations run on a local simulator. No ME Network transactions are sent.'
+                          )}
+                  </p>
+                </InfoTip>
+              </div>
             )}
           </div>
-          {page !== 'activity' && (
-          <div className="demo-notice">
-            <ShieldCheck size={17} />
-            <span>
-              {realMode ? (
-                <>
-                  <strong>
-                    {evmMode ? t('ME EVM testnet · chain ID 400.') : t('ME testnet · read-only.')}
-                  </strong>{' '}
-                  {t(
-                    evmMode
-                      ? 'Queries and confirmed writes use ME EVM chain ID 400. The server signs with its test account.'
-                      : 'Queries use official nodes and verify mechain_400-1. No wallet or transaction signing.'
-                  )}{' '}
-                </>
-              ) : (
-                <>
-                  <strong>{t('Demo environment.')}</strong>{' '}
-                  {t(
-                    'Operations run on a local simulator. No ME Network transactions are sent.'
-                  )}{' '}
-                </>
-              )}
-            </span>
-            <span className="demo-badge">{realMode ? t('TESTNET') : t('SIMULATED')}</span>
-          </div>
-          )}
           {error && (
             <div className="error-banner" role="alert">
               <CircleX size={17} />
@@ -912,11 +875,6 @@ export default function App() {
           {page === 'workbench' ? (
             <>
               <div className="workspace-mode">
-                <p>
-                  {guided
-                    ? t('No wallet or test tokens needed.')
-                    : t('Edit requests, inspect JSON, and build more detailed tests.')}
-                </p>
                 <div className="transfer-actions">
                   {!contractView && (
                     <Button variant="secondary" onClick={() => chooseOperation('me.evm.read')}>
@@ -933,7 +891,7 @@ export default function App() {
                       }
                     }}
                   >
-                    {guided ? t('Advanced workspace') : t('Guided network check')}
+                    {guided ? t('Console') : t('Guided')}
                   </Button>
                 </div>
               </div>
@@ -1086,7 +1044,7 @@ export default function App() {
                               {evmMode
                                 ? t('Official ME EVM testnet')
                                 : realMode
-                                  ? t('Official ME testnet, read-only')
+                                  ? t('ME testnet')
                                   : t('Local simulator only')}
                             </dd>
                           </dl>
@@ -1094,13 +1052,6 @@ export default function App() {
                       )}
                       <div className="request-bottom">
                         <div>
-                          <span className="request-hint">
-                            {meta.method === 'WRITE'
-                              ? t('Writes local simulator state only.')
-                              : realMode
-                                ? t('Queries the official ME testnet. No signature needed.')
-                                : t('Read-only operation. No signature needed.')}
-                          </span>
                           <Button onClick={() => void execute()} disabled={busy || !online}>
                             {busy ? (
                               <LoaderCircle size={15} className="spin" />
@@ -1200,13 +1151,6 @@ export default function App() {
                               <Braces size={31} />
                             </div>
                             <h3>{busy ? t('Running your operation') : t('Ready when you are')}</h3>
-                            <p>
-                              {busy
-                                ? t('Waiting for the query response.')
-                                : t(
-                                    'Run an operation to inspect its response, then save it as a repeatable test.'
-                                  )}
-                            </p>
                             <div className="empty-shortcut">
                               <kbd>⌘</kbd>
                               <kbd>↵</kbd>
@@ -1216,12 +1160,12 @@ export default function App() {
                         )}
                       </div>
                       <div className="response-bottom">
-                        <span>
-                          <span className="small-indicator" />
-                          {execution
-                            ? t('Completed at {time}', { time: clock(execution.createdAt) })
-                            : t('Results stay on your machine')}
-                        </span>
+                        {execution && (
+                          <span>
+                            <span className="small-indicator" />
+                            {t('Completed at {time}', { time: clock(execution.createdAt) })}
+                          </span>
+                        )}
                         <Button
                           variant="secondary"
                           onClick={() => openSave()}
@@ -1232,31 +1176,6 @@ export default function App() {
                       </div>
                     </section>
                   </div>
-                  <section className="workflow-strip" aria-label={t('Testing workflow')}>
-                    <div>
-                      <span className="step-number">01</span>
-                      <div>
-                        <h3>{t('Execute an operation')}</h3>
-                        <p>{t('Start with a query or a local write.')}</p>
-                      </div>
-                    </div>
-                    <ChevronRight size={15} />
-                    <div>
-                      <span className="step-number">02</span>
-                      <div>
-                        <h3>{t('Save an expectation')}</h3>
-                        <p>{t('Choose a response field and its value.')}</p>
-                      </div>
-                    </div>
-                    <ChevronRight size={15} />
-                    <div>
-                      <span className="step-number">03</span>
-                      <div>
-                        <h3>{t('Run it again')}</h3>
-                        <p>{t('See exactly what passed or changed.')}</p>
-                      </div>
-                    </div>
-                  </section>
                   <div className="workspace-caption">
                     <span>
                       <FlaskConical size={14} />
@@ -1301,12 +1220,11 @@ export default function App() {
                 </div>
                 <div className="tests-summary">
                   <strong>{workspace.tests.length}</strong>{' '}
-                  {t(workspace.tests.length === 1 ? 'one saved test' : 'saved tests')}{' '}
+                  {t('Tests')}{' '}
                   <span className="summary-separator" />{' '}
                   <span className="green">
                     {passedCount} {t('passing')}
                   </span>
-                  <span className="subtle">{t('based on latest runs')}</span>
                 </div>
                 <label className="filter-input">
                   <span className="sr-only">{t('Filter tests')}</span>
@@ -1367,10 +1285,6 @@ export default function App() {
                     !workspace.tests.some((test) =>
                       test.name.toLowerCase().includes(filter.toLowerCase())
                     ) && <div className="no-matches">{t('No tests match this filter.')}</div>}
-                  <div className="test-list-footer">
-                    <Plus size={14} />
-                    <span>{t('Create tests from a Workbench response.')}</span>
-                  </div>
                 </section>
                 <section
                   className="test-detail panel"
@@ -1438,6 +1352,12 @@ export default function App() {
                                     : t('Local simulator')}
                               </span>
                             </div>
+                            <div className="card-title-row">
+                              <span className="field-note">{t('Assertion')}</span>
+                              <InfoTip>
+                                {t('Assertions evaluate the actual response from each run.')}
+                              </InfoTip>
+                            </div>
                             {assertionFields}
                             <Button
                               variant="secondary"
@@ -1446,16 +1366,15 @@ export default function App() {
                             >
                               {t('Convert to scenario')}
                             </Button>
-                            <div className="assertion-hint">
-                              <ShieldCheck size={15} />{' '}
-                              {t('Assertions evaluate the actual response from each run.')}{' '}
-                            </div>
                             {selected.operation === 'me.evm.write' && (
-                              <p className="scenario-help">
-                                {t(
-                                  'Running this test signs and broadcasts a new ME EVM transaction each time.'
-                                )}
-                              </p>
+                              <div className="card-title-row">
+                                <span className="step-tag">{t('On-chain')}</span>
+                                <InfoTip>
+                                  {t(
+                                    'Running this test signs and broadcasts a new ME EVM transaction each time.'
+                                  )}
+                                </InfoTip>
+                              </div>
                             )}
                             <div className="test-editor-actions">
                               <Button
@@ -1539,30 +1458,9 @@ export default function App() {
                     <div className="empty-result">
                       <FlaskConical size={30} />
                       <h3>{t('Select a test')}</h3>
-                      <p>{t('Choose a saved test to edit its expectation and run it.')}</p>
                     </div>
                   )}
                 </section>
-              </div>
-              <div className="tests-tip">
-                <Zap size={16} />
-                <span>
-                  {realMode ? (
-                    <>
-                      <strong>{t('Test a real query.')}</strong>{' '}
-                      {t(
-                        'Keep the chain ID expectation stable, or pin a block height before asserting its hash. Changing an expectation demonstrates assertion failure, not an application regression.'
-                      )}{' '}
-                    </>
-                  ) : (
-                    <>
-                      <strong>{t('Try a regression.')}</strong>{' '}
-                      {t(
-                        'Set the counter to 8 in Workbench, then rerun the starter counter test. Its expected value is 7.'
-                      )}{' '}
-                    </>
-                  )}
-                </span>
               </div>
             </>
           )}
@@ -1572,20 +1470,7 @@ export default function App() {
             <Terminal size={14} /> {t('Execution log')}
             {consoleOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
           </button>
-          <span className="statusbar-mode">
-            <span />
-            {evmMode
-              ? t('ME EVM adapter')
-              : realMode
-                ? t('ME read-only adapter')
-                : t('Demo adapter')}
-            <span className="statusbar-separator">·</span>
-            {t('Local storage')}{' '}
-          </span>
-          <span className="statusbar-right">
-            <ShieldCheck size={13} /> {realMode ? t('Testnet only') : t('No live transactions')}
-            <span className="statusbar-separator">·</span>v0.1.0
-          </span>
+
         </footer>
         {consoleOpen && (
           <div className="console-panel">
@@ -1608,7 +1493,7 @@ export default function App() {
                 </div>
               ))
             ) : (
-              <p>{t('No operations executed. Run your first request in Workbench.')}</p>
+              <p>{t('No executions.')}</p>
             )}
           </div>
         )}
@@ -1619,7 +1504,7 @@ export default function App() {
           if (!value && !busy) setModal(null);
         }}
         title={t('Save as Test')}
-        description={t('Keep this operation and define what a successful response should contain.')}
+        description={t('Saves this request.')}
       >
         <div className="dialog-fields">
           {assertionFields}
@@ -1646,15 +1531,9 @@ export default function App() {
           if (!value && !busy) setModal(null);
         }}
         title={t('Development environment')}
-        description={t(
-          'ME queries verify the official testnet chain ID. Local simulator operations remain simulated.'
-        )}
+        description={environmentName}
       >
         <div className="environment-details">
-          <div>
-            <span>{t('Adapter')}</span>
-            <code>{realMode ? 'me-testnet-readonly' : 'local-counter'}</code>
-          </div>
           <div>
             <span>{t('Network mode')}</span>
             <span className="demo-badge">{realMode ? t('TESTNET') : t('SIMULATED')}</span>
@@ -1681,24 +1560,7 @@ export default function App() {
               <code>{evmMode ? '118.175.0.249:8545' : 'beta-hub-26657.explorer-testnet.me'}</code>
             </div>
           )}
-          <div>
-            <span>{t('Storage')}</span>
-            <code>.data/workspace.json</code>
-          </div>
         </div>
-        <p className="environment-explainer">
-          {evmMode
-            ? t(
-                'Queries and confirmed writes verify EVM chain ID 400. The signing key stays on the server.'
-              )
-            : realMode
-              ? t(
-                  'Each query verifies the chain ID. Last successful query is historical evidence, not a live connection guarantee. No signing or balance query is enabled.'
-                )
-              : t(
-                  'Changes persist on this machine. Resetting restores the counter to 7 without deleting tests or history.'
-                )}
-        </p>
         {dialogError && (
           <p className="field-error" role="alert">
             {t(dialogError)}

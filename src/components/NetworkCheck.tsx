@@ -4,6 +4,7 @@ import type { Execution, SavedTest, TestRun } from '../../shared/types';
 import { api } from '../api/client';
 import { useI18n } from '../i18n';
 import { Button } from './ui/button';
+import { InfoTip } from './ui/info';
 
 const NETWORK = 'mechain_400-1';
 
@@ -85,12 +86,7 @@ export function NetworkCheck({
 
   const failure = error && (
     <div className="check-error" role="alert">
-      <h3>{t('This step could not complete')}</h3>
-      <p>
-        {t(
-          'Review the details and retry this step. This attempt has not produced a passing check.'
-        )}
-      </p>
+      <h3>{t('Step failed')}</h3>
       <details className="raw-response">
         <summary>{t('Technical details')}</summary>
         <pre>{t(error)}</pre>
@@ -101,7 +97,7 @@ export function NetworkCheck({
   return (
     <section className="network-check" aria-label={t('Guided network check')}>
       <ol className="check-progress" aria-label={t('Your first check')}>
-        {['Check the network', 'Save the check', 'Run it again'].map((label, index) => (
+        {['Network', 'Save', 'Run'].map((label, index) => (
           <li key={label} aria-current={step === index + 1 ? 'step' : undefined}>
             <span>{step > index + 1 ? <Check size={14} /> : index + 1}</span>
             {t(label)}
@@ -111,11 +107,15 @@ export function NetworkCheck({
       <div className="check-layout">
         <section className="check-card panel">
           <span className="check-kicker">{t('Step')} 1</span>
-          <h2>{t('Check the ME network')}</h2>
-          <p>{t('Ask the official node which network it serves. No wallet or JSON needed.')}</p>
+          <div className="card-title-row">
+            <h2>{t('Check network')}</h2>
+            <InfoTip>
+              {t('Ask the official node which network it serves. No wallet or JSON needed.')}
+            </InfoTip>
+          </div>
           <Button disabled={!online || Boolean(busy)} onClick={() => void act('query')}>
             {busy === 'query' ? <LoaderCircle size={16} className="spin" /> : <Play size={16} />}
-            {busy === 'query' ? t('Checking network…') : t('Check ME network')}
+            {busy === 'query' ? t('Checking network…') : t('Check network')}
           </Button>
           {!online && (
             <p className="field-error">
@@ -125,8 +125,12 @@ export function NetworkCheck({
           {failedStep === 'query' && failure}
           {verified && (
             <div className="network-summary" role="status">
-              <h3>{t('ME testnet verified')}</h3>
-              <p>{t('The node responded with the expected network ID.')}</p>
+              <div className="card-title-row">
+                <h3>{t('Verified')}</h3>
+                <InfoTip>
+                  {t('This checks network identity and connectivity, not your contracts or wallet.')}
+                </InfoTip>
+              </div>
               <dl>
                 <div>
                   <dt>{t('Network')}</dt>
@@ -145,9 +149,6 @@ export function NetworkCheck({
                   <dd>{new Date(execution.createdAt).toLocaleTimeString(locale)}</dd>
                 </div>
               </dl>
-              <p>
-                {t('This checks network identity and connectivity, not your contracts or wallet.')}
-              </p>
               <details className="raw-response">
                 <summary>{t('View raw response')}</summary>
                 <pre>{JSON.stringify(execution.output, null, 2)}</pre>
@@ -159,15 +160,19 @@ export function NetworkCheck({
           <span className="check-kicker">
             {t('Step')} {saved ? 3 : 2}
           </span>
-          <h2>{saved ? t('Run your saved check') : t('Keep this as a repeatable check')}</h2>
-          <p>
-            {t(
-              'Each run asks the node again and checks that its network ID is still mechain_400-1.'
-            )}
-          </p>
-          <p className="check-note">
-            {t('Block height changes normally, so this check does not compare block heights.')}
-          </p>
+          <div className="card-title-row">
+            <h2>{saved ? t('Run check') : t('Save check')}</h2>
+            <InfoTip>
+              <p>
+                {t(
+                  'Each run asks the node again and checks that its network ID is still mechain_400-1.'
+                )}
+              </p>
+              <p>
+                {t('Block height changes normally, so this check does not compare block heights.')}
+              </p>
+            </InfoTip>
+          </div>
           {!saved ? (
             <>
               <label className="field">
@@ -186,13 +191,8 @@ export function NetworkCheck({
                 ) : (
                   <ArrowRight size={16} />
                 )}
-                {busy === 'save' ? t('Saving…') : t('Save network check')}
+                {busy === 'save' ? t('Saving…') : t('Save check')}
               </Button>
-              {!verified && (
-                <p className="check-note">
-                  {t('Complete the network check first to enable saving.')}
-                </p>
-              )}
             </>
           ) : (
             <>
@@ -203,35 +203,37 @@ export function NetworkCheck({
                 ) : (
                   <RotateCcw size={16} />
                 )}
-                {busy === 'run' ? t('Checking again…') : t('Run saved check')}
+                {busy === 'run' ? t('Checking again…') : t('Run check')}
               </Button>
               <button className="check-open" onClick={() => onOpenTest(saved.id)}>
-                {t('Open this check in Tests')} <ArrowRight size={16} />
+                {t('Open in Tests')} <ArrowRight size={16} />
               </button>
               {run && (
                 <div className={`guided-run run-result ${run.status}`} role="status">
-                  <h3>
-                    {t(
-                      run.status === 'passed'
-                        ? 'Check passed'
-                        : run.status === 'failed'
-                          ? 'Check failed'
-                          : 'Check could not complete'
-                    )}
-                  </h3>
-                  <p>
-                    {run.status === 'passed'
-                      ? t(
-                          'A fresh response matched the saved network ID. Your check is ready to reuse.'
-                        )
-                      : run.status === 'failed'
+                  <div className="card-title-row">
+                    <h3>
+                      {t(
+                        run.status === 'passed'
+                          ? 'Check passed'
+                          : run.status === 'failed'
+                            ? 'Check failed'
+                            : 'Check could not complete'
+                      )}
+                    </h3>
+                    <InfoTip>
+                      {run.status === 'passed'
                         ? t(
-                            'The response did not match the saved expectation. Open the report to inspect the difference.'
+                            'A fresh response matched the saved network ID. Your check is ready to reuse.'
                           )
-                        : t(
-                            'No valid result was available to compare. This is an execution error, not a passed check.'
-                          )}
-                  </p>
+                        : run.status === 'failed'
+                          ? t(
+                              'The response did not match the saved expectation. Open the report to inspect the difference.'
+                            )
+                          : t(
+                              'No valid result was available to compare. This is an execution error, not a passed check.'
+                            )}
+                    </InfoTip>
+                  </div>
                   {run.status !== 'passed' && (
                     <details className="raw-response">
                       <summary>{t('Technical details')}</summary>

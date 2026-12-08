@@ -13,6 +13,7 @@ import { useI18n } from '../i18n';
 import { Button } from './ui/button';
 import { Dialog } from './ui/dialog';
 import { TransactionCheck } from './TransactionCheck';
+import { InfoTip } from './ui/info';
 
 function TransactionDetails({ transaction }: { transaction: Record<string, unknown> }) {
   const { t } = useI18n();
@@ -300,16 +301,17 @@ export function ContractReader({
       className="contract-reader panel"
       aria-label={writer ? t('Write to a deployed contract') : t('Contract query')}
     >
-      <h2>{writer ? t('Write to a deployed contract') : t('Read a deployed contract')}</h2>
-      <p className="scenario-help">
-        {writer
-          ? t(
-              'ME EVM testnet · chain ID 400. A write is a real transaction signed by the server test account. It cannot be undone.'
-            )
-          : t(
-              'ME EVM testnet · chain ID 400. Reading needs no wallet or test tokens. An ABI alone does not deploy a contract.'
+      <div className="card-title-row">
+        <h2>{writer ? t('Write contract') : t('Contract')}</h2>
+        <InfoTip>
+          <p>
+            {t(
+              'Only view and pure methods are listed for reads. Writes use nonpayable or payable methods and are signed by the server test account.'
             )}
-      </p>
+          </p>
+          <p>{t('An ABI alone does not deploy a contract.')}</p>
+        </InfoTip>
+      </div>
       <fieldset className="transfer-fields" disabled={busy}>
         <label className="field">
           {t('ABI file')}
@@ -391,13 +393,6 @@ export function ContractReader({
         )}
         {fn && (
           <div className="contract-methods">
-            <p className="scenario-help">
-              {writer
-                ? t(
-                    'Only state-changing methods are listed. The server signs with the test account shown below.'
-                  )
-                : t('Only view and pure methods are listed.')}
-            </p>
             {writer && (
               <p className="contract-signer">
                 {t('Signing account')}:{' '}
@@ -508,24 +503,23 @@ export function ContractReader({
           aria-label={t('Pending transaction')}
         >
           <div className="pending-head">
-            <h3>{t('Transaction submitted')}</h3>
-            <span className="status pending">{t('Pending')}</span>
+            <h3>{t('Pending')}</h3>
+            <InfoTip>
+              <p>
+                {t('It is broadcast but not confirmed yet. Checking the hash does not resend it.')}
+              </p>
+              <p>
+                {t(
+                  'Switch to Read methods and query the contract after confirmation to verify the stored value.'
+                )}
+              </p>
+            </InfoTip>
           </div>
-          <p className="scenario-help">
-            {t(
-              'It is broadcast but not confirmed yet. Checking the hash does not resend it.'
-            )}
-          </p>
           {transaction && <TransactionDetails transaction={transaction} />}
           <TransactionCheck
             hash={String(transaction?.hash ?? '')}
             onConfirmed={applyReceipt}
           />
-          <p className="scenario-help">
-            {t(
-              'Switch to Read methods and query the contract after confirmation to verify the stored value.'
-            )}
-          </p>
         </section>
       ) : result ? (
         <section className="contract-result" aria-label={t('Contract result')}>
@@ -534,15 +528,12 @@ export function ContractReader({
             {JSON.stringify((result.output.result as Record<string, unknown>).value, null, 2)}
           </pre>
           {transaction && <TransactionDetails transaction={transaction} />}
-          <p className="scenario-help">
-            {writer
-              ? t(
-                  'The write succeeded only if the status above is success. Read the contract again to check the stored value.'
-                )
-              : `${t('Block height')}: ${String(
-                  (result.output.result as Record<string, unknown>).blockHeight
-                )} · ${result.durationMs} ms`}
-          </p>
+          {!writer && (
+            <p className="result-meta">
+              {t('Block')} {String((result.output.result as Record<string, unknown>).blockHeight)} ·{' '}
+              {result.durationMs} ms
+            </p>
+          )}
           <details className="raw-response">
             <summary>{t('View raw response')}</summary>
             <pre>{JSON.stringify(result.output, null, 2)}</pre>
@@ -559,9 +550,7 @@ export function ContractReader({
         open={confirmOpen}
         onOpenChange={(value) => !busy && setConfirmOpen(value)}
         title={t('Confirm contract write')}
-        description={t(
-          'This sends a real transaction on the ME EVM testnet and cannot be undone.'
-        )}
+        description={t('Cannot be undone.')}
       >
         <dl className="transaction-details">
           <div>
@@ -605,10 +594,8 @@ export function ContractReader({
       <Dialog
         open={scenarioOpen}
         onOpenChange={(value) => !creating && setScenarioOpen(value)}
-        title={t('Create write + read scenario')}
-        description={t(
-          'The scenario writes first, then reads the contract back and asserts the stored value.'
-        )}
+        title={t('Write + read')}
+        description={t('Creates two steps.')}
       >
         <label className="field">
           {t('Scenario name')}
@@ -642,9 +629,6 @@ export function ContractReader({
             </dd>
           </div>
         </dl>
-        <p className="scenario-help">
-          {t('Creating the scenario does not send a transaction. Running it will.')}
-        </p>
         {scenarioError && (
           <p className="field-error" role="alert">
             {t(scenarioError)}

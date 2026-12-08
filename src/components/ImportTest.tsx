@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import { useI18n } from '../i18n';
 import { Button } from './ui/button';
 import { Dialog } from './ui/dialog';
+import { InfoTip } from './ui/info';
 
 export function ImportTest({
   onClose,
@@ -76,7 +77,7 @@ export function ImportTest({
       open
       onOpenChange={(open) => !open && !busy && onClose()}
       title={t('Import test')}
-      description={t('Import a test definition as a new copy. Nothing runs until you choose Run.')}
+      description={t('Adds a copy.')}
     >
       <fieldset className="transfer-fields" disabled={busy}>
         <label className="field">
@@ -100,11 +101,20 @@ export function ImportTest({
             spellCheck={false}
           />
         </label>
-        <p className="scenario-help">
-          {t(
-            'Only test definitions are shared. Keep credentials out of names and expected values.'
-          )}
-        </p>
+        <div className="card-title-row">
+          <InfoTip>
+            <p>
+              {t(
+                'Import a test definition as a new copy. Nothing runs until you choose Run.'
+              )}
+            </p>
+            <p>
+              {t(
+                'Only test definitions are shared. Keep credentials out of names and expected values.'
+              )}
+            </p>
+          </InfoTip>
+        </div>
         {preview && (
           <div className="import-preview" role="status">
             <strong>{preview.test.name}</strong>
@@ -115,7 +125,6 @@ export function ImportTest({
               {t('Local writes')}:{' '}
               {preview.test.steps.filter((step) => step.operation === 'counter.set').length}
             </p>
-            <p>{t('A new copy will be added. Existing tests will not be replaced.')}</p>
           </div>
         )}
         {error && (

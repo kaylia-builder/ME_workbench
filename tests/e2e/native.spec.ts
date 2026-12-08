@@ -53,7 +53,7 @@ for (const platform of ['ios', 'android']) {
     await page.getByLabel('Workspace access token', { exact: true }).fill(token);
     await page.getByRole('button', { name: 'Connect workspace', exact: true }).tap();
     await expect(page.getByRole('button', { name: 'Disconnect', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Advanced workspace', exact: true }).tap();
+    await page.getByRole('button', { name: 'Console', exact: true }).tap();
     await page
       .getByRole('combobox', { name: 'Operation', exact: true })
       .selectOption('counter.get');

@@ -12,6 +12,7 @@ import { useI18n } from '../i18n';
 import { Button } from './ui/button';
 import { Dialog } from './ui/dialog';
 import { TransactionCheck } from './TransactionCheck';
+import { InfoTip } from './ui/info';
 
 type Draft = Omit<ScenarioStep, 'input' | 'assertion'> & {
   inputText: string;
@@ -104,9 +105,20 @@ export function ScenarioEditor({
           {t('Scenario name')}
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
         </label>
-        <p className="scenario-help">
-          {t('Steps run in order. A failure skips every remaining step. No rollback is performed.')}
-        </p>
+        <div className="card-title-row">
+          <span className="field-note">{t('Steps')}</span>
+          <InfoTip>
+            <p>
+              {t(
+                'Steps run in order. A failure skips every remaining step. No rollback is performed.'
+              )}
+            </p>
+            <p>
+              {t('Reference an earlier response with')}{' '}
+              <code>{'{"$ref":"step1.result.value"}'}</code>
+            </p>
+          </InfoTip>
+        </div>
         {steps.map((step, index) => (
           <section className="scenario-step" key={step.id} aria-label={`${t('Step')} ${index + 1}`}>
             <div className="step-heading">
@@ -114,6 +126,9 @@ export function ScenarioEditor({
                 {t('Step')} {index + 1}
               </strong>
               <code>{step.id}</code>
+              {step.operation === 'me.evm.write' && (
+                <span className="step-tag">{t('On-chain')}</span>
+              )}
               <div className="step-actions">
                 <Button
                   variant="ghost"
@@ -157,11 +172,6 @@ export function ScenarioEditor({
                 ))}
               </select>
             </label>
-            {step.operation === 'me.evm.write' && (
-              <p className="field-error">
-                {t('This step signs and broadcasts a real ME EVM transaction.')}
-              </p>
-            )}
             <label className="field">
               {t('Parameters')}
               <textarea
@@ -206,9 +216,6 @@ export function ScenarioEditor({
             )}
           </section>
         ))}
-        <p className="scenario-help">
-          {t('Reference an earlier response with')} <code>{'{"$ref":"step1.result.value"}'}</code>
-        </p>
         <div className="scenario-actions">
           <Button
             variant="secondary"
@@ -251,9 +258,6 @@ export function ScenarioEditor({
           <h3>{t('Latest result')}</h3>
           <p className={`status ${run.status}`}>
             {t(run.status[0].toUpperCase() + run.status.slice(1))}
-          </p>
-          <p className="scenario-help">
-            {t('Report uses the saved snapshot from this run. Unsaved edits are not shown.')}
           </p>
           {run.steps.map((step, index) => (
             <div className={`step-result ${step.status}`} key={step.stepId}>
@@ -330,15 +334,7 @@ export function ScenarioEditor({
         open={confirm}
         onOpenChange={(value) => !busy && setConfirm(value)}
         title={t('Run scenario')}
-        description={
-          hasWrite
-            ? t(
-                'This run signs and broadcasts ME EVM transactions. They are sent immediately and cannot be undone.'
-              )
-            : t(
-                'All steps run again. Local writes change the demo counter and cannot be rolled back automatically. ME steps are read-only.'
-              )
-        }
+        description={hasWrite ? t('Signs real transactions.') : t('Runs all steps.')}
       >
         <p>
           {t('Steps')}: {steps.length} · {real ? t('ME testnet') : t('Local simulator')}

@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { probeNativeConnection, setNativeConnection } from '../api/client';
 import { languageNames, locales, useI18n, type Locale } from '../i18n';
 import { Button } from './ui/button';
+import { InfoTip } from './ui/info';
 
 function savedServer() {
   try {
@@ -79,7 +80,6 @@ export function NativeWorkspace({ children }: { children: ReactNode }) {
             </select>
           </div>
           <h1>{t('Connect your workspace')}</h1>
-          <p>{t('Run saved tests and read reports from your workspace server.')}</p>
           <form onSubmit={(event) => void connect(event)}>
             <fieldset className="transfer-fields" disabled={busy}>
               <label className="field">
@@ -108,11 +108,13 @@ export function NativeWorkspace({ children }: { children: ReactNode }) {
                   spellCheck={false}
                 />
               </label>
-              <p>
-                {t(
-                  'Use a server you trust. The access token stays in memory and is cleared when the app restarts or you disconnect.'
-                )}
-              </p>
+              <div className="card-title-row">
+                <InfoTip>
+                  {t(
+                    'Use a server you trust. The access token stays in memory and is cleared when the app restarts or you disconnect.'
+                  )}
+                </InfoTip>
+              </div>
               {error && (
                 <p className="field-error" role="alert">
                   {t(error)}
@@ -121,11 +123,7 @@ export function NativeWorkspace({ children }: { children: ReactNode }) {
               <Button type="submit">{busy ? t('Connecting…') : t('Connect workspace')}</Button>
             </fieldset>
           </form>
-          <p className="native-connect-note">
-            {t(
-              'No server yet? The desktop preview still works. A hosted workspace is required for this app.'
-            )}
-          </p>
+          <p className="native-connect-note">{t('Desktop preview available.')}</p>
         </main>
       )}
     </div>
