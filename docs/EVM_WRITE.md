@@ -18,7 +18,8 @@ state-changing call on ME EVM testnet (chain ID 400).
 - The result records the transaction hash, block number, block hash, gas used,
   sender, target and method. A mined-but-reverted transaction is an error. A
   broadcast transaction that is not mined within 60 seconds is returned as
-  `pending`, not as success.
+  `pending`, not as success. If the receipt lookup itself fails after a
+  successful broadcast, the hash is retained and the result stays `pending`.
 
 ## Configure the signing account
 
@@ -121,9 +122,10 @@ writes).
 
 ## Verification
 
-- `npm test`: 10 files, 39 tests pass, including 4 new write tests
+- `npm test`: 10 files, 40 tests pass, including 5 new write tests
   (confirmation gate, mutability and argument validation, signing/broadcast,
-  wrong chain, revert, public signer endpoint, no key in input).
+  wrong chain, revert, pending-on-lookup-failure, public signer endpoint, no key
+  in input).
 - `npm run build`: typecheck and production build pass.
 - `npx playwright test`: 17 pass, 2 opt-in live-network tests skipped.
 - Live: deploy, three signed writes and repeated reads succeed on ME EVM 400.

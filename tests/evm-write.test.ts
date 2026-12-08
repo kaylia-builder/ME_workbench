@@ -20,7 +20,7 @@ const input = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-function fixture(options: { chain?: string; status?: string } = {}) {
+function fixture(options: { chain?: string; status?: string; receiptError?: boolean } = {}) {
   const calls: any[] = [];
   const fetcher: typeof fetch = async (_url, init) => {
     const body = JSON.parse(init!.body as string);
@@ -53,6 +53,7 @@ function fixture(options: { chain?: string; status?: string } = {}) {
         result = '0x' + 'b'.repeat(64);
         break;
       case 'eth_getTransactionReceipt':
+        if (options.receiptError) throw new Error('receipt lookup unavailable');
         result = {
           transactionHash: '0x' + 'b'.repeat(64),
           status: options.status ?? '0x1',
@@ -121,6 +122,20 @@ describe('signed ME EVM writes', () => {
     expect(reverted.status).toBe('error');
     expect(reverted.error).toContain('reverted');
     expect(reverted.output.result).toMatchObject({ value: 'failed' });
+  });
+
+  it('keeps the transaction hash and reports pending when confirmation lookup fails', async () => {
+    const result = await executeContractWrite(
+      input(),
+      fixture({ receiptError: true }).fetcher,
+      signer
+    );
+    expect(result.status).toBe('pending');
+    expect(result.error).toContain('confirmation lookup failed');
+    expect(result.output.transaction).toMatchObject({
+      hash: '0x' + 'b'.repeat(64),
+      status: 'pending',
+    });
   });
 
   it('exposes only the public signer address and requires confirm through the API', async () => {

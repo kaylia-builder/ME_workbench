@@ -132,14 +132,6 @@ export async function executeContractWrite(
   if (typeof hash !== 'string' || !/^0x[0-9a-f]{64}$/i.test(hash))
     throw new Error('The EVM node did not return a transaction hash.');
 
-  const deadline = Date.now() + 60_000;
-  let receipt: any;
-  while (Date.now() < deadline) {
-    receipt = await rpc('eth_getTransactionReceipt', [hash]);
-    if (receipt) break;
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-  }
-  const durationMs = Math.round(performance.now() - started);
   const common = {
     transactionHash: hash,
     from,
@@ -147,24 +139,39 @@ export async function executeContractWrite(
     method: query.fn.format('sighash'),
     chainId: '400',
   };
-  if (!receipt) {
-    return {
-      id: randomUUID(),
-      operation: 'me.evm.write',
-      mode: 'me-testnet',
-      networkId: EVM_NETWORK,
-      input,
-      output: {
-        result: { value: 'pending', ...common },
-        transaction: { hash, status: 'pending', nonce },
-        source: { rpc: EVM_RPC },
-        environment: EVM_NETWORK,
-      },
-      status: 'pending',
-      durationMs,
-      createdAt: new Date().toISOString(),
-    };
+  const pending = (message?: string): Execution => ({
+    id: randomUUID(),
+    operation: 'me.evm.write',
+    mode: 'me-testnet',
+    networkId: EVM_NETWORK,
+    input,
+    output: {
+      result: { value: 'pending', ...common },
+      transaction: { hash, status: 'pending', nonce },
+      source: { rpc: EVM_RPC },
+      environment: EVM_NETWORK,
+    },
+    status: 'pending',
+    durationMs: Math.round(performance.now() - started),
+    createdAt: new Date().toISOString(),
+    ...(message ? { error: message } : {}),
+  });
+  const deadline = Date.now() + 60_000;
+  let receipt: any;
+  try {
+    while (Date.now() < deadline) {
+      receipt = await rpc('eth_getTransactionReceipt', [hash]);
+      if (receipt) break;
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+    }
+  } catch (error) {
+    // The transaction was already broadcast; never report it as a failed send.
+    return pending(
+      `Broadcast succeeded but confirmation lookup failed: ${(error as Error).message}`
+    );
   }
+  const durationMs = Math.round(performance.now() - started);
+  if (!receipt) return pending();
   const success = receipt.status === '0x1' || receipt.status === 1;
   if (!success) {
     return {
