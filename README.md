@@ -42,6 +42,6 @@ npm run dev
 - [产品需求与 MVP](docs/PRD.md)：目标用户、12 月 12 日交付范围、UI 页面、功能验收和技术风险。
 - [Product Requirements and MVP (English)](docs/PRD.en.md): Scope, UI pages, feature acceptance criteria, technical validation, and delivery targets for teammates.
 - [双人开发规划](docs/ROADMAP.md)：基于现有 Demo 的两人分工、每日交付与里程碑。
-- [Two-Person Task Plan (English)](docs/TASKS.md): 24 small tasks with owners, estimates, dependencies, deadlines, and acceptance criteria. Update task status here.
+- [Two-Person Task Plan (English)](docs/TASKS.md): historical November 30 planning baseline; current status is tracked in README and the plan above.
 
-MVP 目标日期为 2026 年 12 月 12 日（香港时间，UTC+8）。已确认按 2 人、每人每天 3–4 小时作为开发排期基线，具体姓名分工待分配。
+内部 MVP 目标日期为 2026 年 12 月 12 日（香港时间，UTC+8）；HARBOR 官方提交截止为 **2026 年 12 月 21 日 15:59 UTC**（香港时间 23:59）。已确认按 2 人、每人每天 3–4 小时作为开发排期基线，具体姓名分工待分配。

@@ -2,7 +2,9 @@
 
 Historical frontend/backend split. For the latest proposed split (Kaylia: development and fixes; teammate: testing and submission materials) and December 1 handoff, see [TODAY.md](TODAY.md). Task statuses below have not been updated to certify later implementation; actual increment evidence is in ME_READONLY.md and SCENARIOS.md.
 
-Updated November 30, 2026. Baseline: `338b609`. Deadline: **December 12, 2026, 23:59 Hong Kong time (UTC+8)**. All dates below are in 2026, UTC+8. Start from the existing demo, not an empty repository.
+Updated November 30, 2026. Baseline: `338b609`. Internal MVP target: **December 12, 2026, 23:59 Hong Kong time (UTC+8)**. Official HARBOR submission deadline: **December 21, 2026, 15:59 UTC** (23:59 Hong Kong time). All dates below are in 2026, UTC+8. Start from the existing demo, not an empty repository.
+
+> **Status note (2026-12-09).** This file is a historical planning baseline, not a live status board. Since November 30 the project has shipped real ME Hub reads, EVM contract reads, confirmed server-signed EVM writes with live transactions, multi-step scenarios, references, run snapshots, import/export, five languages, the mobile layout and the Capacitor shell. Assertions now include `equals`, `exists` and exact-integer `gte`. Still open: Activity/Report views, two-run comparison, URL routing, browser wallet, balance display, deployment UI, public hosting and CI. See [PLAN_2026-12-09.md](PLAN_2026-12-09.md) for the current order of work.
 
 This is the authoritative task-status table. The [Chinese roadmap](ROADMAP.md) summarizes the schedule. The [English PRD](PRD.en.md) and [Chinese PRD](PRD.md) define acceptance. Replace A/B with names when roles are claimed. No GitHub issues or external assignments have been created.
 

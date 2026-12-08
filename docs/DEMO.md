@@ -42,8 +42,20 @@ npm run build
 
 With the development server running and Google Chrome installed, `npm run test:e2e` verifies the browser workflow and responsive layouts. Browser checks create a temporary named test, delete it afterward, and restore the previous counter value; execution history is retained.
 
-Frontend source is in `src/`; the local API is in `server/`; shared types are in `shared/`. The simulator is isolated in `server/chain/demo.ts` for replacement with a verified ME adapter later. The runner currently supports one operation per saved test, `equals` and `exists` assertions, and no signing. Counter writes accept non-negative safe integers; large-integer transaction support belongs to the real-chain integration phase.
+> Historical phase-one record (November 30, 2026). The sections above describe the original local demo. Current status is tracked in [README](../README.md), [ME_READONLY.md](ME_READONLY.md), [CONTRACT_READ.md](CONTRACT_READ.md), [EVM_WRITE.md](EVM_WRITE.md) and [PLAN_2026-12-09.md](PLAN_2026-12-09.md).
 
-## Still outside this phase
+Frontend source is in `src/`; the local API is in `server/`; shared types are in `shared/`. The local simulator remains isolated in `server/chain/demo.ts`.
 
-Real ME network queries, transaction signing and confirmation, deployment, multi-step scenarios, import/export, CI integration, and comparison between multiple application versions are not implemented. The UI marks simulator operations as Demo throughout. Existing PRD and roadmap files describe the broader planning baseline; this file records what phase one actually implements.
+## Current status (December 9, 2026)
+
+Implemented since this note:
+
+- Real ME Hub reads (`me.status`, `me.block`) and EVM contract reads (`me.evm.read`).
+- Confirmed, server-signed EVM contract writes (`me.evm.write`) with tx hash and receipt.
+- Multi-step scenarios with references, failure/skip semantics, run snapshots and reports.
+- Single-test and scenario import/export with validation.
+- `equals`, `exists` and exact-integer `gte` assertions.
+- Five interface languages, mobile layout and the Capacitor preview shell.
+- Local persistence for tests, runs, executions and the demo counter.
+
+Still outside this increment: a browser wallet, balance display, a deployment UI, a dedicated Activity/Report page, two-run comparison, URL routing, public hosting and CI on push. The EVM RPC is plain HTTP and is called by the server, not the browser.
