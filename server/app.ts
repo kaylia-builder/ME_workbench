@@ -6,6 +6,7 @@ import Fastify from 'fastify';
 import { runScenario, validateSteps } from './runner/scenarios.js';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { getAddress, Interface } from 'ethers';
 import { executeME, isME, ME, type Fetcher } from './chain/me.js';
 import type { Execution } from '../shared/types.js';
 import { FileStore } from './storage/store.js';
@@ -38,6 +39,34 @@ const testSchema = requestSchema.extend({
     })
     .strict(),
 });
+
+const contractSchema = z
+  .object({
+    name: z.string().trim().min(1).max(100),
+    address: z.string(),
+    networkId: z.literal('me-evm-400'),
+    abi: z.array(z.unknown()).min(1).max(200),
+  })
+  .strict();
+
+function contractPayload(body: unknown) {
+  const parsed = contractSchema.parse(body);
+  let address: string;
+  try {
+    address = getAddress(parsed.address);
+  } catch {
+    throw new Error('Enter a valid EVM contract address.');
+  }
+  if (JSON.stringify(parsed.abi).length > 32768) throw new Error('ABI must be 32 KB or smaller.');
+  try {
+    const iface = new Interface(parsed.abi as never[]);
+    if (!iface.fragments.some((fragment) => fragment.type === 'function'))
+      throw new Error('no function');
+  } catch {
+    throw new Error('ABI must contain at least one function.');
+  }
+  return { ...parsed, address };
+}
 
 const scenarioSchema = z
   .object({
@@ -131,6 +160,81 @@ export function createApp(
       networkId: networkForOperation(first.operation),
     };
   };
+  app.get('/api/contracts', async () => ({ contracts: (await store.read()).contracts }));
+  app.post('/api/contracts', async (request, reply) => {
+    let payload;
+    try {
+      payload = contractPayload(request.body);
+    } catch (error) {
+      return reply.code(400).send({ error: (error as Error).message });
+    }
+    try {
+      return reply.code(201).send(
+        await store.update((state) => {
+          if (state.contracts.length >= 50)
+            throw new Error('This workspace supports up to 50 saved contracts.');
+          if (
+            state.contracts.some(
+              (contract) => contract.address.toLowerCase() === payload.address.toLowerCase()
+            )
+          )
+            throw new Error('A contract with this address already exists.');
+          const saved = {
+            ...payload,
+            id: randomUUID(),
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          };
+          state.contracts.unshift(saved);
+          return saved;
+        })
+      );
+    } catch (error) {
+      return reply.code(409).send({ error: (error as Error).message });
+    }
+  });
+  app.put<{ Params: { id: string } }>('/api/contracts/:id', async (request, reply) => {
+    let payload;
+    try {
+      payload = contractPayload(request.body);
+    } catch (error) {
+      return reply.code(400).send({ error: (error as Error).message });
+    }
+    return store.update((state) => {
+      const index = state.contracts.findIndex((contract) => contract.id === request.params.id);
+      if (index < 0) {
+        reply.code(404);
+        return { error: 'Contract not found.' };
+      }
+      if (
+        state.contracts.some(
+          (contract, item) =>
+            item !== index &&
+            contract.address.toLowerCase() === payload.address.toLowerCase()
+        )
+      ) {
+        reply.code(409);
+        return { error: 'A contract with this address already exists.' };
+      }
+      state.contracts[index] = {
+        ...state.contracts[index],
+        ...payload,
+        updatedAt: new Date().toISOString(),
+      };
+      return state.contracts[index];
+    });
+  });
+  app.delete<{ Params: { id: string } }>('/api/contracts/:id', async (request, reply) =>
+    store.update((state) => {
+      const index = state.contracts.findIndex((contract) => contract.id === request.params.id);
+      if (index < 0) {
+        reply.code(404);
+        return { error: 'Contract not found.' };
+      }
+      state.contracts.splice(index, 1);
+      return { deleted: true };
+    })
+  );
   app.post('/api/scenarios', async (request, reply) => {
     let parsed;
     try {

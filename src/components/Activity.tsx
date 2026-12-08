@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 import type { Execution, TestRun } from '../../shared/types';
 import { compareRuns, type RunComparison } from '../lib/compare';
+import { executionSigner } from '../lib/failure';
 import { api } from '../api/client';
 import { useI18n } from '../i18n';
 import { Button } from './ui/button';
 import { TransactionCheck } from './TransactionCheck';
 import { InfoTip } from './ui/info';
+import { FailureSummary } from './FailureSummary';
 
 const PAGE = 20;
 const label = (status: string) => status[0].toUpperCase() + status.slice(1);
@@ -253,6 +255,10 @@ function RunReport({
   const duration = run.steps
     ? run.steps.reduce((sum, step) => sum + (step.execution?.durationMs ?? 0), 0)
     : run.execution.durationMs;
+  const signer = [
+    ...(run.steps ?? []).map((step) => executionSigner(step.execution)),
+    executionSigner(run.execution),
+  ].find(Boolean);
 
   return (
     <section className="panel run-report" aria-label={t('Run report')}>
@@ -265,9 +271,15 @@ function RunReport({
           <p className="scenario-help">
             {new Date(run.createdAt).toLocaleString(locale)} · {t('Duration')} {duration} ms
           </p>
+          {signer && (
+            <p className="run-signer">
+              {t('Executed as')} <code>{signer}</code>
+            </p>
+          )}
         </div>
         <span className={`status ${run.status}`}>{t(label(run.status))}</span>
       </div>
+      <FailureSummary run={run} />
 
       {run.steps ? (
         run.steps.map((step, index) => {

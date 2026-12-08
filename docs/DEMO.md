@@ -55,6 +55,7 @@ Implemented since this note:
 - A one-click write-then-read scenario template built from a successful contract write.
 - An Activity view with run history, step reports, transaction details, filtering, pagination and run comparison.
 - Pending transactions with 4-second polling, a read-only confirmation check that never rebroadcasts, and automatic local run reconciliation.
+- Saved contracts, a failure summary and a visible executing account in write reports.
 - Multi-step scenarios with references, failure/skip semantics, run snapshots and reports.
 - Single-test and scenario import/export with validation.
 - `equals`, `exists` and exact-integer `gte` assertions.

@@ -24,6 +24,7 @@ export const initialState = (): WorkspaceState => ({
   ],
   executions: [],
   runs: [],
+  contracts: [],
 });
 
 export class FileStore {
@@ -31,7 +32,8 @@ export class FileStore {
   constructor(private file = resolve('.data/workspace.json')) {}
   async read(): Promise<WorkspaceState> {
     try {
-      return JSON.parse(await readFile(this.file, 'utf8')) as WorkspaceState;
+      const state = JSON.parse(await readFile(this.file, 'utf8')) as WorkspaceState;
+      return { ...state, contracts: Array.isArray(state.contracts) ? state.contracts : [] };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return initialState();
       throw error;

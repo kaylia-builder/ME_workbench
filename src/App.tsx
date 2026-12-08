@@ -1,4 +1,6 @@
 import { Activity } from './components/Activity';
+import { Contracts } from './components/Contracts';
+import { FailureSummary } from './components/FailureSummary';
 import { ContractReader } from './components/ContractReader';
 import { ScenarioEditor } from './components/ScenarioEditor';
 import { ImportTest } from './components/ImportTest';
@@ -46,6 +48,7 @@ import {
   type Assertion,
   type Execution,
   type Operation,
+  type SavedContract,
   type SavedTest,
   type TestRun,
   type TransferDocument,
@@ -113,7 +116,13 @@ function Status({ status }: { status?: string }) {
     </span>
   );
 }
-const emptyState: WorkspaceState = { counter: 7, tests: [], executions: [], runs: [] };
+const emptyState: WorkspaceState = {
+  counter: 7,
+  tests: [],
+  executions: [],
+  runs: [],
+  contracts: [],
+};
 
 function readOperationGroups(): Record<string, boolean> {
   if (typeof window === 'undefined') return {};
@@ -125,7 +134,7 @@ function readOperationGroups(): Record<string, boolean> {
   }
 }
 
-type Page = 'workbench' | 'tests' | 'activity';
+type Page = 'workbench' | 'tests' | 'activity' | 'contracts';
 type Route = { page: Page; runId?: string };
 
 function parseRoute(): Route {
@@ -133,6 +142,7 @@ function parseRoute(): Route {
   const raw = window.location.hash.replace(/^#\/?/, '');
   const [head, tail] = raw.split('/');
   if (head === 'tests') return { page: 'tests' };
+  if (head === 'contracts') return { page: 'contracts' };
   if (head === 'activity') return { page: 'activity', ...(tail ? { runId: tail } : {}) };
   if (head === 'runs' && tail) return { page: 'activity', runId: tail };
   return { page: 'workbench' };
@@ -154,9 +164,11 @@ export default function App() {
         ? '#/workbench'
         : next.page === 'tests'
           ? '#/tests'
-          : next.runId
-            ? `#/runs/${next.runId}`
-            : '#/activity';
+          : next.page === 'contracts'
+            ? '#/contracts'
+            : next.runId
+              ? `#/runs/${next.runId}`
+              : '#/activity';
     if (window.location.hash !== hash) window.location.hash = hash;
     setRoute(next);
   }, []);
@@ -186,6 +198,8 @@ export default function App() {
   const [requestTab, setRequestTab] = useState<'parameters' | 'reference'>('parameters');
   const [consoleOpen, setConsoleOpen] = useState(false);
   const [selectedId, setSelectedId] = useState('starter-counter');
+  const [selectedContractId, setSelectedContractId] = useState('');
+  const [signer, setSigner] = useState<{ configured: boolean; address?: string } | null>(null);
   const [name, setName] = useState('');
   const [path, setPath] = useState('result.value');
   const [operator, setOperator] = useState<Assertion['operator']>('equals');
@@ -198,6 +212,9 @@ export default function App() {
   const [importOpen, setImportOpen] = useState(false);
   const testDetailRef = useRef<HTMLElement>(null);
   const selected = workspace.tests.find((test) => test.id === selectedId);
+  const selectedContract = workspace.contracts.find(
+    (contract) => contract.id === selectedContractId
+  );
   const latestRun = workspace.runs.find((run) => run.testId === selectedId);
   const meta = operations.find((op) => op.id === operation)!;
   const activeOperation = page === 'tests' ? selected?.operation : operation;
@@ -228,6 +245,11 @@ export default function App() {
       testDetailRef.current?.scrollIntoView({ block: 'start' });
     }
   }, [page, mobileTestOpen, selectedId]);
+  useEffect(() => {
+    void api<{ configured: boolean; address?: string }>('/signer')
+      .then(setSigner)
+      .catch(() => setSigner(null));
+  }, []);
   useEffect(() => {
     void refresh().catch((e) => {
       setError(e.message);
@@ -276,6 +298,7 @@ export default function App() {
   }
 
   function chooseOperation(next: Operation) {
+    if (next === 'me.evm.read') setSelectedContractId('');
     const group = next.startsWith('me.') ? 'me' : 'local';
     if (!groupOpen(group)) saveGroups({ ...openGroups, [group]: true });
     setGuided(false);
@@ -288,6 +311,14 @@ export default function App() {
     setRequestTab('parameters');
     setTab('response');
   }
+  function openContract(contract: SavedContract) {
+    setSelectedContractId(contract.id);
+    setGuided(false);
+    setContractView(true);
+    setPage('workbench');
+    setError('');
+  }
+
   async function execute() {
     if (busyRef.current) return;
     setError('');
@@ -702,6 +733,18 @@ export default function App() {
             <span>{t('Activity')}</span>
             <span className="nav-count">{workspace.runs.length}</span>
           </button>
+          <button
+            className={cn('nav-item', page === 'contracts' && 'active')}
+            aria-current={page === 'contracts' ? 'page' : undefined}
+            onClick={() => {
+              setPage('contracts');
+              setError('');
+            }}
+          >
+            <FileCode2 size={18} />
+            <span>{t('Contracts')}</span>
+            <span className="nav-count">{workspace.contracts.length}</span>
+          </button>
         </nav>
         <div className="collection-head">
           <span className="nav-label">{t('Operations')}</span>
@@ -783,7 +826,9 @@ export default function App() {
                   ? route.runId
                     ? t('Run report')
                     : t('Activity')
-                  : t('Tests')}
+                  : page === 'contracts'
+                    ? t('Contracts')
+                    : t('Tests')}
             </strong>
           </div>
           <div className="top-actions">
@@ -828,11 +873,13 @@ export default function App() {
                       ? route.runId
                         ? t('Run report')
                         : t('Activity')
-                      : t('Tests')}
+                      : page === 'contracts'
+                        ? t('Contracts')
+                        : t('Tests')}
                 </h1>
               </div>
             </div>
-            {page !== 'activity' && (
+            {page === 'workbench' && (
               <div className="heading-actions">
                 <Button variant="secondary" onClick={() => showModal('environment')}>
                   <Database size={15} />
@@ -909,6 +956,9 @@ export default function App() {
                 <ContractReader
                   online={online}
                   onUpdated={refresh}
+                  contracts={workspace.contracts}
+                  contract={selectedContract}
+                  onSelectContract={setSelectedContractId}
                   onSave={(value) => {
                     setExecution(value);
                     openSave(value);
@@ -1199,6 +1249,12 @@ export default function App() {
                 </>
               )}
             </>
+          ) : page === 'contracts' ? (
+            <Contracts
+              contracts={workspace.contracts}
+              onUpdated={refresh}
+              onOpen={openContract}
+            />
           ) : page === 'activity' ? (
             <Activity
               online={online}
@@ -1408,6 +1464,7 @@ export default function App() {
                                   <Status status={latestRun.status} />
                                   <p>{t(latestRun.assertion.message)}</p>
                                 </div>
+                                <FailureSummary run={latestRun} />
                                 <div className="comparison-grid">
                                   <div>
                                     <span>
@@ -1546,6 +1603,12 @@ export default function App() {
             <div>
               <span>{t('Expected chain ID')}</span>
               <code>{evmMode ? '400' : 'mechain_400-1'}</code>
+            </div>
+          )}
+          {evmMode && (
+            <div>
+              <span>{t('Signing account')}</span>
+              <code>{signer?.address ?? t('Not configured')}</code>
             </div>
           )}
           {!realMode && (

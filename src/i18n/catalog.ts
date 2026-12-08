@@ -30,6 +30,27 @@ Load ABI|加载 ABI|Carregar ABI|Cargar ABI|ABI laden
 Use ERC20 read methods|使用 ERC20 查询接口|Usar consultas ERC20|Usar consultas ERC20|ERC20-Lesemethoden nutzen
 Contract address|合约地址|Endereço do contrato|Dirección del contrato|Vertragsadresse
 Contract|合约|Contrato|Contrato|Vertrag
+Contracts|合约|Contratos|Contratos|Verträge
+Failure|失败|Falha|Fallo|Fehler
+Assertion failed|断言失败|Asserção falhou|Aserción fallida|Prüfung fehlgeschlagen
+Execution failed|执行失败|Execução falhou|Ejecución fallida|Ausführung fehlgeschlagen
+Update the expectation or inspect the response.|更新预期值，或检查响应。|Atualize a expectativa ou inspecione a resposta.|Actualiza la expectativa o revisa la respuesta.|Erwartung aktualisieren oder Antwort prüfen.
+Check the signer and contract conditions.|检查签名账户与合约条件。|Verifique a conta de assinatura e as condições do contrato.|Revisa la cuenta de firma y las condiciones del contrato.|Signierkonto und Vertragsbedingungen prüfen.
+Retry or inspect the node error.|重试或检查节点错误。|Tente novamente ou inspecione o erro do nó.|Reintenta o revisa el error del nodo.|Erneut versuchen oder Knotenfehler prüfen.
+Executed as|执行账户|Executado como|Ejecutado como|Ausgeführt als
+Add contract|添加合约|Adicionar contrato|Añadir contrato|Vertrag hinzufügen
+Edit contract|编辑合约|Editar contrato|Editar contrato|Vertrag bearbeiten
+Delete contract?|删除合约？|Eliminar contrato?|¿Eliminar contrato?|Vertrag löschen?
+Delete contract|删除合约|Eliminar contrato|Eliminar contrato|Vertrag löschen
+Name|名称|Nome|Nombre|Name
+ABI must contain a function.|ABI 必须包含函数。|A ABI deve conter uma função.|La ABI debe contener una función.|Die ABI muss eine Funktion enthalten.
+No contracts yet.|还没有合约。|Ainda não há contratos.|Aún no hay contratos.|Noch keine Verträge.
+Saved contract|已保存合约|Contrato guardado|Contrato guardado|Gespeicherter Vertrag
+Paste ABI|粘贴 ABI|Colar ABI|Pegar ABI|ABI einfügen
+Save contract|保存合约|Guardar contrato|Guardar contrato|Vertrag speichern
+Deleting…|删除中…|A eliminar…|Eliminando…|Wird gelöscht…
+Delete|删除|Eliminar|Eliminar|Löschen
+Edit|编辑|Editar|Editar|Bearbeiten
 Write contract|写入合约|Escrever contrato|Escribir contrato|Vertrag schreiben
 Only view and pure methods are listed for reads. Writes use nonpayable or payable methods and are signed by the server test account.|只读模式仅列出 view/pure 方法；写入使用 nonpayable/payable 方法，由服务端测试账户签名。|Leituras listam apenas view/pure; escritas usam nonpayable/payable e são assinadas pela conta de teste do servidor.|Las lecturas solo listan view/pure; las escrituras usan nonpayable/payable y las firma la cuenta de prueba del servidor.|Lesen listet nur view/pure; Schreiben nutzt nonpayable/payable und wird vom Testkonto des Servers signiert.
 Cannot be undone.|不可撤销。|Não pode ser anulado.|No se puede deshacer.|Kann nicht rückgängig gemacht werden.

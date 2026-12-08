@@ -36,17 +36,23 @@ test('save, pass, mutate, fail, reload, and delete a test through the UI', async
     await page.getByRole('button', { name: /^Tests/ }).click();
     await page.getByRole('button', { name: 'Run test', exact: true }).click();
     await expect(
-      page.getByText('Value at "result.value" does not match the expectation.', { exact: true })
+      page
+        .getByText('Value at "result.value" does not match the expectation.', { exact: true })
+        .first()
     ).toBeVisible();
     await expect(page.locator('.comparison-grid')).toContainText('7');
     await expect(page.locator('.comparison-grid')).toContainText('8');
+    await expect(page.locator('.failure-card')).toBeVisible();
+    await expect(page.locator('.failure-card')).toContainText('7');
     await page.screenshot({ path: 'test-results/tests-desktop.png', fullPage: true });
     await page.reload();
     await page.getByRole('button', { name: /^Tests/ }).click();
     await page.getByRole('button', { name: new RegExp(name) }).click();
     await expect(page.getByLabel('Test name')).toHaveValue(name);
     await expect(
-      page.getByText('Value at "result.value" does not match the expectation.', { exact: true })
+      page
+        .getByText('Value at "result.value" does not match the expectation.', { exact: true })
+        .first()
     ).toBeVisible();
     await page.getByRole('button', { name: 'Delete selected test' }).click();
     await page

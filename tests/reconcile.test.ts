@@ -106,6 +106,7 @@ const state = (runs: TestRun[], executions: Execution[]): WorkspaceState => ({
   tests: [],
   executions,
   runs,
+  contracts: [],
 });
 
 describe('pending transaction reconciliation', () => {

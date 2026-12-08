@@ -7,7 +7,7 @@ import {
   readFunctions,
   writeFunctions,
 } from '../../shared/contracts';
-import type { Execution, TransactionStatus } from '../../shared/types';
+import type { Execution, SavedContract, TransactionStatus } from '../../shared/types';
 import { api } from '../api/client';
 import { useI18n } from '../i18n';
 import { Button } from './ui/button';
@@ -49,11 +49,17 @@ export function ContractReader({
   onUpdated,
   onSave,
   onScenarioCreated,
+  contracts = [],
+  contract,
+  onSelectContract,
 }: {
   online: boolean;
   onUpdated: () => Promise<unknown>;
   onSave: (value: Execution) => void;
   onScenarioCreated: (id: string) => void;
+  contracts?: SavedContract[];
+  contract?: SavedContract;
+  onSelectContract?: (id: string) => void;
 }) {
   const { t } = useI18n();
   const [abiText, setAbiText] = useState('');
@@ -83,6 +89,27 @@ export function ContractReader({
       .then(setSigner)
       .catch(() => setSigner(null));
   }, []);
+
+  useEffect(() => {
+    if (!contract) {
+      setAbiText('');
+      setAddress('');
+      setFunctions([]);
+      setReads([]);
+      setWrites([]);
+      setSignature('');
+      setResult(null);
+      setError('');
+      return;
+    }
+    const text = JSON.stringify(contract.abi, null, 2);
+    setAbiText(text);
+    setAddress(contract.address);
+    setResult(null);
+    setError('');
+    load(text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contract?.id]);
 
   function choose(item: FunctionFragment) {
     setSignature(item.format('sighash'));
@@ -313,6 +340,36 @@ export function ContractReader({
         </InfoTip>
       </div>
       <fieldset className="transfer-fields" disabled={busy}>
+        {contracts.length > 0 && (
+          <label className="field">
+            {t('Saved contract')}
+            <select
+              value={contract?.id ?? ''}
+              onChange={(event) => {
+                const id = event.target.value;
+                onSelectContract?.(id);
+                if (!id) {
+                  setAbiText('');
+                  setAddress('');
+                  setFunctions([]);
+                  setReads([]);
+                  setWrites([]);
+                  setResult(null);
+                  setError('');
+                }
+              }}
+            >
+              <option value="">{t('Paste ABI')}</option>
+              {contracts.map((item) => (
+                <option value={item.id} key={item.id}>
+                  {item.name} · {item.address.slice(0, 6)}…{item.address.slice(-4)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {!contract && (
+          <>
         <label className="field">
           {t('ABI file')}
           <input
@@ -367,6 +424,8 @@ export function ContractReader({
             {t('Use ERC20 read methods')}
           </Button>
         </div>
+          </>
+        )}
         {Boolean(reads.length || writes.length) && (
           <div className="contract-mode" role="tablist" aria-label={t('Contract mode')}>
             <button
@@ -404,6 +463,7 @@ export function ContractReader({
               <input
                 placeholder="0x…"
                 value={address}
+                readOnly={Boolean(contract)}
                 autoComplete="off"
                 spellCheck={false}
                 onChange={(event) => {

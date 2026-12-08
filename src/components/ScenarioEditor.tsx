@@ -13,6 +13,8 @@ import { Button } from './ui/button';
 import { Dialog } from './ui/dialog';
 import { TransactionCheck } from './TransactionCheck';
 import { InfoTip } from './ui/info';
+import { FailureSummary } from './FailureSummary';
+import { executionSigner } from '../lib/failure';
 
 type Draft = Omit<ScenarioStep, 'input' | 'assertion'> & {
   inputText: string;
@@ -259,6 +261,18 @@ export function ScenarioEditor({
           <p className={`status ${run.status}`}>
             {t(run.status[0].toUpperCase() + run.status.slice(1))}
           </p>
+          {(() => {
+            const signer = [
+              ...run.steps.map((step) => executionSigner(step.execution)),
+              executionSigner(run.execution),
+            ].find(Boolean);
+            return signer ? (
+              <p className="run-signer">
+                {t('Executed as')} <code>{signer}</code>
+              </p>
+            ) : null;
+          })()}
+          <FailureSummary run={run} />
           {run.steps.map((step, index) => (
             <div className={`step-result ${step.status}`} key={step.stepId}>
               <div className="step-heading">

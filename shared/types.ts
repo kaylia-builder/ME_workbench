@@ -89,11 +89,22 @@ export interface TestRun {
   assertion: AssertionResult;
   createdAt: string;
 }
+export interface SavedContract {
+  id: string;
+  name: string;
+  address: string;
+  networkId: 'me-evm-400';
+  abi: unknown[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface WorkspaceState {
   counter: number;
   tests: SavedTest[];
   executions: Execution[];
   runs: TestRun[];
+  contracts: SavedContract[];
 }
 export const operations: {
   id: Operation;
