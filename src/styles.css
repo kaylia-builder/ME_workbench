@@ -654,9 +654,31 @@ html[data-native='true'] .toast {
   display: flex;
   align-items: center;
   gap: 7px;
+  width: 100%;
   padding: 20px 19px 10px;
+  border: 0;
+  background: none;
   color: #b5b5b5;
+  font-family: inherit;
   font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+.collection-name:hover {
+  color: #ddd;
+  background: #1b1b1b;
+}
+.collection-name .group-count {
+  margin-left: auto;
+  font: 10px monospace;
+  color: #6f7a5f;
+}
+.collection-name .group-chevron {
+  color: #757575;
+  transition: transform 0.15s ease;
+}
+.collection-name.collapsed .group-chevron {
+  transform: rotate(-90deg);
 }
 .collection-name svg:first-child {
   color: #757575;

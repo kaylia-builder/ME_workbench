@@ -116,6 +116,16 @@ function Status({ status }: { status?: string }) {
 }
 const emptyState: WorkspaceState = { counter: 7, tests: [], executions: [], runs: [] };
 
+function readOperationGroups(): Record<string, boolean> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const parsed = JSON.parse(localStorage.getItem('me-workbench.operation-groups') ?? '{}');
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
 type Page = 'workbench' | 'tests' | 'activity';
 type Route = { page: Page; runId?: string };
 
@@ -185,6 +195,7 @@ export default function App() {
   const [copied, setCopied] = useState(false);
   const [filter, setFilter] = useState('');
   const [mobileTestOpen, setMobileTestOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(readOperationGroups);
   const [importOpen, setImportOpen] = useState(false);
   const testDetailRef = useRef<HTMLElement>(null);
   const selected = workspace.tests.find((test) => test.id === selectedId);
@@ -238,7 +249,36 @@ export default function App() {
     setError('');
   }, [page, selected]);
 
+  const operationGroups = [
+    {
+      id: 'me',
+      label: t('ME network'),
+      icon: <Database size={15} />,
+      items: operations.filter((op) => op.id.startsWith('me.')),
+    },
+    {
+      id: 'local',
+      label: t('Local demo'),
+      icon: <FlaskConical size={15} />,
+      items: operations.filter((op) => !op.id.startsWith('me.')),
+    },
+  ];
+  const groupOpen = (id: string) => openGroups[id] !== false;
+  function saveGroups(next: Record<string, boolean>) {
+    setOpenGroups(next);
+    try {
+      localStorage.setItem('me-workbench.operation-groups', JSON.stringify(next));
+    } catch {
+      /* Keep the in-memory state when storage is restricted. */
+    }
+  }
+  function toggleGroup(id: string) {
+    saveGroups({ ...openGroups, [id]: !groupOpen(id) });
+  }
+
   function chooseOperation(next: Operation) {
+    const group = next.startsWith('me.') ? 'me' : 'local';
+    if (!groupOpen(group)) saveGroups({ ...openGroups, [group]: true });
     setGuided(false);
     setContractView(next === 'me.evm.read');
     setPage('workbench');
@@ -666,28 +706,46 @@ export default function App() {
           <span className="nav-label">{t('Operations')}</span>
           <span className="collection-count">{operations.length}</span>
         </div>
-        <div className="collection-name">
-          <ChevronDown size={14} />
-          <FileCode2 size={15} />
-          <span>{t('ME queries & local demo')}</span>
-        </div>
-        <div className="collection-operations">
-          {operations.map((op) => (
-            <button
-              key={op.id}
-              disabled={busy}
-              onClick={() => chooseOperation(op.id)}
-              className={cn(
-                'operation-nav',
-                page === 'workbench' && operation === op.id && 'selected'
+        {operationGroups.map((group) => {
+          const open = groupOpen(group.id);
+          return (
+            <div className="collection-group" key={group.id}>
+              <button
+                type="button"
+                className={cn('collection-name', !open && 'collapsed')}
+                aria-expanded={open}
+                aria-controls={`operation-group-${group.id}`}
+                onClick={() => toggleGroup(group.id)}
+              >
+                {group.icon}
+                <span>{group.label}</span>
+                <span className="group-count">{group.items.length}</span>
+                <ChevronDown size={13} className="group-chevron" />
+              </button>
+              {open && (
+                <div className="collection-operations" id={`operation-group-${group.id}`}>
+                  {group.items.map((op) => (
+                    <button
+                      key={op.id}
+                      disabled={busy}
+                      onClick={() => chooseOperation(op.id)}
+                      className={cn(
+                        'operation-nav',
+                        page === 'workbench' && operation === op.id && 'selected'
+                      )}
+                    >
+                      <span className={cn('operation-square', op.method === 'WRITE' && 'write')} />
+                      <span>{op.id}</span>
+                      {page === 'workbench' && operation === op.id && (
+                        <span className="selection-dot" />
+                      )}
+                    </button>
+                  ))}
+                </div>
               )}
-            >
-              <span className={cn('operation-square', op.method === 'WRITE' && 'write')} />
-              <span>{op.id}</span>
-              {page === 'workbench' && operation === op.id && <span className="selection-dot" />}
-            </button>
-          ))}
-        </div>
+            </div>
+          );
+        })}
         <div className="sidebar-bottom">
           <div className="sidebar-note">
             <Code2 size={18} />

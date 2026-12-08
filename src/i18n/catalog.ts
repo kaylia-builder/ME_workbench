@@ -195,6 +195,7 @@ Switch to Read methods and query the contract after confirmation to verify the s
 Skipped|已跳过|Ignorado|Omitido|Übersprungen
 Not run|未运行|Não executado|Sin ejecutar|Nicht ausgeführt
 ME testnet|ME 测试网|Rede de testes ME|Red de pruebas ME|ME-Testnetz
+ME network|ME 网络|Rede ME|Red ME|ME-Netzwerk
 Local demo|本地演示|Demonstração local|Demo local|Lokale Demo
 Enter a test name and response path.|请输入测试名称和响应路径。|Introduza um nome e um caminho de resposta.|Introduce un nombre y una ruta de respuesta.|Testnamen und Antwortpfad eingeben.
 Test saved. Open Tests to edit or rerun it.|测试已保存，可在“测试”中编辑或重跑。|Teste guardado. Abra Testes para editar ou executar novamente.|Prueba guardada. Abre Pruebas para editarla o repetirla.|Test gespeichert. Unter Tests bearbeiten oder erneut ausführen.
