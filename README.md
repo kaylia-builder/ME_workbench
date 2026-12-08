@@ -37,6 +37,7 @@ npm run dev
 
 ## 项目规划
 
+- [下一阶段开发计划（2026-12-09）](docs/PLAN_2026-12-09.md)：按 12 月 21 日官方截止重排的 P0/P1、验收标准与排期。
 - [Today's testing handoff — December 1](docs/TODAY.md): Current progress, independent startup and testing checklist, and proposed development/testing split.
 - [产品需求与 MVP](docs/PRD.md)：目标用户、12 月 12 日交付范围、UI 页面、功能验收和技术风险。
 - [Product Requirements and MVP (English)](docs/PRD.en.md): Scope, UI pages, feature acceptance criteria, technical validation, and delivery targets for teammates.
