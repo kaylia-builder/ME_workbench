@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { Execution, SavedContract } from '../../shared/types';
-import { ContractReader } from './ContractReader';
+import { SavedConsole } from './SavedConsole';
 import { Button } from './ui/button';
 import { useI18n } from '../i18n';
 
@@ -13,9 +13,7 @@ export function Console({
   onLoadSample,
   onGuided,
   onUpdated,
-  onSave,
   onQuickSave,
-  onScenarioCreated,
 }: {
   online: boolean;
   contracts: SavedContract[];
@@ -25,9 +23,7 @@ export function Console({
   onLoadSample: () => Promise<void>;
   onGuided: () => void;
   onUpdated: () => Promise<unknown>;
-  onSave: (value: Execution) => void;
   onQuickSave?: (value: Execution) => Promise<unknown>;
-  onScenarioCreated: (id: string) => void;
 }) {
   const { t } = useI18n();
   useEffect(() => {
@@ -39,7 +35,7 @@ export function Console({
       <section className="panel console-empty" aria-label={t('Console')}>
         <h2>{t('No contracts')}</h2>
         <div className="transfer-actions">
-          <Button onClick={onOpenContracts}>{t('Add contract')}</Button>
+          <Button onClick={onOpenContracts}>{t('Import contract')}</Button>
           <Button variant="secondary" onClick={() => void onLoadSample()}>
             {t('Use sample Counter')}
           </Button>
@@ -51,16 +47,13 @@ export function Console({
     );
 
   return (
-    <ContractReader
+    <SavedConsole
       online={online}
       contracts={contracts}
       contract={contract}
       onSelectContract={onSelectContract}
-      savedOnly
       onUpdated={onUpdated}
-      onSave={onSave}
       onQuickSave={onQuickSave}
-      onScenarioCreated={onScenarioCreated}
     />
   );
 }

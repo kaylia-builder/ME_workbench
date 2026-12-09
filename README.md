@@ -16,11 +16,13 @@ ME_workbench 项目工作区。
 
 测试页现支持多步骤场景：添加/调整步骤、引用前一步响应、顺序运行、失败后跳过和步骤报告。旧单操作测试继续可用。[场景操作说明](docs/SCENARIOS.md)
 
-新增 **Activity 页面**：按时间查看运行历史、步骤结果与交易详情（hash / block / gas），可从列表打开单次运行报告。侧栏操作按 **ME network / Local simulator** 分组，可收起或展开，选择会保存在本机。支持按测试筛选、分页加载和两轮结果对比（默认忽略时间戳、耗时、区块高度/哈希、交易哈希、nonce、gas）。Console / Tests / Activity / Contracts / Advanced / Run report 使用 hash 路由，刷新和浏览器前进/后退不丢页面。
+新增 **Activity 页面**：按时间查看运行历史、步骤结果与交易详情（hash / block / gas），可从列表打开单次运行报告。侧栏操作按 **ME network / Local simulator** 分组，可收起或展开，选择会保存在本机。支持按测试筛选、分页加载和两轮结果对比（默认忽略时间戳、耗时、区块高度/哈希、交易哈希、nonce、gas）。Console / Tests / Activity / Contracts / Settings / Advanced / Run report 使用 hash 路由，刷新和浏览器前进/后退不丢页面。
 
 新增 **Contracts 页面**：保存合约名称、地址、ABI；Console 从已保存合约进入，不再每次粘贴 ABI。运行报告新增**失败摘要**（哪一步、期望/实际、tx、下一步）和 **Executed as 0x…** 签名账户。
 
-Console 已改为合约优先：`/api/contracts/:id/methods` 返回方法元数据，`/call` 与 `/write` 由后端完成 ABI 编码、签名和回执；**Save as Test** 一键保存并自动生成断言（读取取当前值，写入断言 success）。原始 JSON 工作台在 `#/advanced`。
+Console 已改为合约优先：`/api/contracts/:id/methods` 返回方法元数据，`/call` 与 `/write` 由后端完成 ABI 编码、签名和回执；**Save as Test** 一键保存并自动生成断言（读取取当前值，写入断言 success）。浏览器端不再为已保存合约解析 ABI。原始 JSON 工作台在 `#/advanced`。
+
+新增 **Settings 页面**：网络、签名账户、语言、Sandbox 集中管理。Sandbox 默认关闭，`counter.*` 等本地模拟器 operation 不再出现在 Tests / Console 主路径；需要时在 Settings 打开。空 Console 提供 **Import contract / Use sample Counter / Guided check** 三个入口。
 
 合约写入成功后可一键保存为 **“写入 + 读取”两步场景**：先上链写入，再读取并断言存储值。创建场景不会发交易；每次运行场景都会重新签名一笔真实交易。
 

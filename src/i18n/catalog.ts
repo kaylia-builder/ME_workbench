@@ -39,6 +39,9 @@ Check the signer and contract conditions.|检查签名账户与合约条件。|V
 Retry or inspect the node error.|重试或检查节点错误。|Tente novamente ou inspecione o erro do nó.|Reintenta o revisa el error del nodo.|Erneut versuchen oder Knotenfehler prüfen.
 Executed as|执行账户|Executado como|Ejecutado como|Ausgeführt als
 Add contract|添加合约|Adicionar contrato|Añadir contrato|Vertrag hinzufügen
+No methods.|没有方法。|Sem métodos.|Sin métodos.|Keine Methoden.
+Loading methods…|加载方法…|A carregar métodos…|Cargando métodos…|Methoden werden geladen…
+Import contract|导入合约|Importar contrato|Importar contrato|Vertrag importieren
 Use sample Counter|使用示例 Counter|Usar Counter de exemplo|Usar Counter de ejemplo|Beispiel-Counter verwenden
 Sample contract added.|示例合约已添加。|Contrato de exemplo adicionado.|Contrato de ejemplo añadido.|Beispielvertrag hinzugefügt.
 Edit contract|编辑合约|Editar contrato|Editar contrato|Vertrag bearbeiten
@@ -115,6 +118,14 @@ The workspace API is disconnected. Reconnect before checking the network.|工作
 ME testnet verified|已验证 ME 测试网|Rede de teste ME verificada|Red de prueba ME verificada|ME-Testnetz bestätigt
 The node responded with the expected network ID.|节点返回了预期的网络标识。|O nó respondeu com o identificador esperado.|El nodo respondió con el identificador esperado.|Der Knoten hat die erwartete Netzwerk-ID zurückgegeben.
 Network|网络|Rede|Red|Netzwerk
+Settings|设置|Configurações|Ajustes|Einstellungen
+Sandbox|沙盒|Sandbox|Sandbox|Sandbox
+Enable sandbox operations|启用沙盒操作|Ativar operações de sandbox|Activar operaciones de sandbox|Sandbox-Operationen aktivieren
+Open advanced|打开高级|Abrir avançado|Abrir avanzado|Erweitert öffnen
+EVM RPC|EVM RPC|RPC EVM|RPC EVM|EVM-RPC
+Hub RPC|Hub RPC|RPC do Hub|RPC del Hub|Hub-RPC
+ME Hub|ME Hub|ME Hub|ME Hub|ME Hub
+Writes are signed by this testnet account.|写入由该测试网账户签名。|As escritas são assinadas por esta conta de teste.|Las escrituras las firma esta cuenta de prueba.|Schreibvorgänge werden von diesem Testnet-Konto signiert.
 Reported block height|节点报告的区块高度|Altura de bloco reportada|Altura de bloque indicada|Gemeldete Blockhöhe
 Node sync|节点同步|Sincronização do nó|Sincronización del nodo|Knotensynchronisierung
 Still syncing|仍在同步|Ainda a sincronizar|Aún sincronizando|Wird noch synchronisiert

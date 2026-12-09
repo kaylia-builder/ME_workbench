@@ -1,6 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('me-workbench.sandbox', '1'));
+});
+
+
 for (const width of [1440, 390]) {
   test(`import/export at ${width}px: validate, add a copy without running, download and rerun`, async ({
     page,

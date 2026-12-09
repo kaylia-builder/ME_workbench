@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('me-workbench.sandbox', '1'));
+});
+
+
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 // Exercises the app's native branch with a stub bridge, not an emulator or a real phone.
 // HTTP calls go to the existing local test API; no credentials reach an external server.

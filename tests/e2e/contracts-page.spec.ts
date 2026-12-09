@@ -22,7 +22,9 @@ test('saves a contract and opens it in the console', async ({ page, request }) =
     await expect(page.getByRole('heading', { name: 'Console', exact: true })).toBeVisible();
     await expect(page.locator('.operation-nav')).toHaveCount(0);
     await expect(page.getByLabel('Block height (optional)')).toHaveCount(0);
-    expect((await page.getByLabel('Contract address').inputValue()).toLowerCase()).toBe(address);
+    await expect(page.locator('.contract-reader .field-note code').first()).toHaveText(
+      new RegExp(address, 'i')
+    );
     await expect(page.getByLabel('Saved contract')).not.toHaveValue('');
     await expect(page.getByRole('button', { name: 'Query contract' })).toBeVisible();
   } finally {

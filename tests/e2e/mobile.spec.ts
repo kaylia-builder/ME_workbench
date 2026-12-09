@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('me-workbench.sandbox', '1'));
+});
+
+
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
 async function noOverflow(page: import('@playwright/test').Page) {
@@ -142,9 +147,13 @@ test('phone: all languages fit at 320px and environment and guide stay accessibl
       }
     }
     await page.locator('.heading-actions button').tap();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page).toHaveURL(/#\/settings/);
+    await expect(page.locator('.settings-panel').first()).toBeVisible();
     await noOverflow(page);
-    await page.locator('.dialog-close').tap();
+    await page.goto('/#/advanced');
+    if (!(await page.locator('.mobile-operation').count())) {
+      await page.locator('.workspace-mode .transfer-actions button').last().tap();
+    }
     await page.locator('.guide-button').tap();
     await expect(page.getByRole('dialog')).toBeVisible();
     await noOverflow(page);

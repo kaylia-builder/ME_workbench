@@ -1,5 +1,6 @@
 import { Activity } from './components/Activity';
 import { Console } from './components/Console';
+import { Settings } from './components/Settings';
 import { Contracts } from './components/Contracts';
 import { sampleCounter } from '../shared/sample';
 import { FailureSummary } from './components/FailureSummary';
@@ -136,7 +137,7 @@ function readOperationGroups(): Record<string, boolean> {
   }
 }
 
-type Page = 'workbench' | 'advanced' | 'tests' | 'activity' | 'contracts';
+type Page = 'workbench' | 'advanced' | 'tests' | 'activity' | 'contracts' | 'settings';
 type Route = { page: Page; runId?: string };
 
 function parseRoute(): Route {
@@ -146,6 +147,7 @@ function parseRoute(): Route {
   if (head === 'tests') return { page: 'tests' };
   if (head === 'contracts') return { page: 'contracts' };
   if (head === 'advanced') return { page: 'advanced' };
+  if (head === 'settings') return { page: 'settings' };
   if (head === 'activity') return { page: 'activity', ...(tail ? { runId: tail } : {}) };
   if (head === 'runs' && tail) return { page: 'activity', runId: tail };
   return { page: 'workbench' };
@@ -167,7 +169,9 @@ export default function App() {
         ? '#/workbench'
         : next.page === 'advanced'
           ? '#/advanced'
-          : next.page === 'tests'
+          : next.page === 'settings'
+            ? '#/settings'
+            : next.page === 'tests'
           ? '#/tests'
           : next.page === 'contracts'
             ? '#/contracts'
@@ -205,6 +209,13 @@ export default function App() {
   const [selectedId, setSelectedId] = useState('');
   const [selectedContractId, setSelectedContractId] = useState('');
   const [signer, setSigner] = useState<{ configured: boolean; address?: string } | null>(null);
+  const [sandboxEnabled, setSandboxEnabled] = useState(() => {
+    try {
+      return localStorage.getItem('me-workbench.sandbox') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [name, setName] = useState('');
   const [path, setPath] = useState('result.value');
   const [operator, setOperator] = useState<Assertion['operator']>('equals');
@@ -216,11 +227,15 @@ export default function App() {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(readOperationGroups);
   const [importOpen, setImportOpen] = useState(false);
   const testDetailRef = useRef<HTMLElement>(null);
-  const selected = workspace.tests.find((test) => test.id === selectedId);
+  const visibleTests = workspace.tests.filter(
+    (test) => sandboxEnabled || test.operation.startsWith('me.')
+  );
+  const selected = visibleTests.find((test) => test.id === selectedId);
   useEffect(() => {
-    if (page === 'tests' && !selected && workspace.tests.length)
-      setSelectedId(workspace.tests[0].id);
-  }, [page, selected, workspace.tests]);
+    if (page !== 'tests' || selected) return;
+    const first = visibleTests[0];
+    if (first) setSelectedId(first.id);
+  }, [page, selected, visibleTests]);
   const selectedContract = workspace.contracts.find(
     (contract) => contract.id === selectedContractId
   );
@@ -283,6 +298,15 @@ export default function App() {
     setError('');
   }, [page, selected]);
 
+  function changeSandbox(value: boolean) {
+    setSandboxEnabled(value);
+    try {
+      localStorage.setItem('me-workbench.sandbox', value ? '1' : '0');
+    } catch {
+      // The toggle still works for this session.
+    }
+  }
+
   const operationGroups = [
     {
       id: 'me',
@@ -297,6 +321,9 @@ export default function App() {
       items: operations.filter((op) => !op.id.startsWith('me.')),
     },
   ];
+  const visibleGroups = operationGroups.filter(
+    (group) => group.id !== 'local' || sandboxEnabled
+  );
   const groupOpen = (id: string) => openGroups[id] !== false;
   function saveGroups(next: Record<string, boolean>) {
     setOpenGroups(next);
@@ -514,24 +541,43 @@ export default function App() {
                 assertion: selected.assertion,
               },
             ]
-          : [
-              {
-                id: 'step1',
-                operation: 'counter.set' as const,
-                input: { value: 7 },
-                assertion: { path: 'result.value', operator: 'equals' as const, expected: 7 },
-              },
-              {
-                id: 'step2',
-                operation: 'counter.get' as const,
-                input: {},
-                assertion: {
-                  path: 'result.value',
-                  operator: 'equals' as const,
-                  expected: { $ref: 'step1.result.value' },
+          : sandboxEnabled
+            ? [
+                {
+                  id: 'step1',
+                  operation: 'counter.set' as const,
+                  input: { value: 7 },
+                  assertion: { path: 'result.value', operator: 'equals' as const, expected: 7 },
                 },
-              },
-            ];
+                {
+                  id: 'step2',
+                  operation: 'counter.get' as const,
+                  input: {},
+                  assertion: {
+                    path: 'result.value',
+                    operator: 'equals' as const,
+                    expected: { $ref: 'step1.result.value' },
+                  },
+                },
+              ]
+            : [
+                {
+                  id: 'step1',
+                  operation: 'me.status' as const,
+                  input: {},
+                  assertion: {
+                    path: 'result.value',
+                    operator: 'equals' as const,
+                    expected: 'mechain_400-1',
+                  },
+                },
+                {
+                  id: 'step2',
+                  operation: 'me.block' as const,
+                  input: { height: { $ref: 'step1.result.height' } },
+                  assertion: { path: 'result.value', operator: 'exists' as const, expected: null },
+                },
+              ];
       const saved = await api<SavedTest>(
         convert ? `/scenarios/${selected!.id}` : '/scenarios',
         convert ? 'PUT' : 'POST',
@@ -619,7 +665,7 @@ export default function App() {
     setModal(next);
   }
   const activeExecutions = workspace.executions.filter((item) => item.operation === operation);
-  const passedCount = workspace.tests.filter(
+  const passedCount = visibleTests.filter(
     (test) => workspace.runs.find((run) => run.testId === test.id)?.status === 'passed'
   ).length;
 
@@ -730,12 +776,12 @@ export default function App() {
               setPage('tests');
               setMobileTestOpen(false);
               setError('');
-              if (!selected) setSelectedId(workspace.tests[0]?.id || '');
+              if (!selected) setSelectedId(visibleTests[0]?.id || '');
             }}
           >
             <FlaskConical size={18} />
             <span>{t('Tests')}</span>
-            <span className="nav-count">{workspace.tests.length}</span>
+            <span className="nav-count">{visibleTests.length}</span>
           </button>
           <button
             className={cn('nav-item', page === 'activity' && 'active')}
@@ -768,7 +814,7 @@ export default function App() {
           <span className="nav-label">{t('Operations')}</span>
           <span className="collection-count">{operations.length}</span>
         </div>
-        {operationGroups.map((group) => {
+        {visibleGroups.map((group) => {
           const open = groupOpen(group.id);
           return (
             <div className="collection-group" key={group.id}>
@@ -816,10 +862,13 @@ export default function App() {
           </>
         )}
         <div className="sidebar-bottom">
+          <button className="sidebar-guide" onClick={() => setPage('settings')}>
+            <Settings2 size={14} /> {t('Settings')}
+          </button>
           <button className="sidebar-guide" onClick={() => showModal('guide')}>
             <BookOpen size={14} /> {t('Guide')}
           </button>
-          <button className="environment-button" onClick={() => showModal('environment')}>
+          <button className="environment-button" onClick={() => setPage('settings')}>
             <span className="environment-icon">
               <Database size={17} />
             </span>
@@ -850,7 +899,9 @@ export default function App() {
                     : t('Activity')
                   : page === 'contracts'
                     ? t('Contracts')
-                    : t('Tests')}
+                    : page === 'settings'
+                      ? t('Settings')
+                      : t('Tests')}
             </strong>
           </div>
           <div className="top-actions">
@@ -899,13 +950,15 @@ export default function App() {
                         : t('Activity')
                       : page === 'contracts'
                         ? t('Contracts')
-                        : t('Tests')}
+                        : page === 'settings'
+                          ? t('Settings')
+                          : t('Tests')}
                 </h1>
               </div>
             </div>
             {(page === 'workbench' || page === 'advanced') && (
               <div className="heading-actions">
-                <Button variant="secondary" onClick={() => showModal('environment')}>
+                <Button variant="secondary" onClick={() => setPage('settings')}>
                   <Database size={15} />
                   <span>{environmentName}</span>
                   <ChevronDown size={14} />
@@ -956,17 +1009,7 @@ export default function App() {
                 setPage('advanced');
               }}
               onUpdated={refresh}
-              onSave={(value) => {
-                setExecution(value);
-                openSave(value);
-              }}
               onQuickSave={quickSaveTest}
-              onScenarioCreated={(id) => {
-                setSelectedId(id);
-                setPage('tests');
-                setMobileTestOpen(true);
-                setToast(t('Scenario created. Run it to verify the write and read-back.'));
-              }}
             />
           ) : page === 'advanced' ? (
             <>
@@ -1281,9 +1324,9 @@ export default function App() {
                   <div className="workspace-caption">
                     <span>
                       <FlaskConical size={14} />
-                      {workspace.tests.length}{' '}
+                      {visibleTests.length}{' '}
                       {t(
-                        workspace.tests.length === 1
+                        visibleTests.length === 1
                           ? 'one saved test in this workspace'
                           : 'saved tests in this workspace'
                       )}{' '}
@@ -1291,7 +1334,7 @@ export default function App() {
                     <button
                       onClick={() => {
                         setPage('tests');
-                        if (!selected) setSelectedId(workspace.tests[0]?.id || '');
+                        if (!selected) setSelectedId(visibleTests[0]?.id || '');
                       }}
                     >
                       {' '}
@@ -1301,6 +1344,15 @@ export default function App() {
                 </>
               )}
             </>
+          ) : page === 'settings' ? (
+            <Settings
+              locale={locale}
+              onLocale={setLocale}
+              signer={signer}
+              sandbox={sandboxEnabled}
+              onSandbox={changeSandbox}
+              onAdvanced={() => setPage('advanced')}
+            />
           ) : page === 'contracts' ? (
             <Contracts
               contracts={workspace.contracts}
@@ -1310,7 +1362,7 @@ export default function App() {
           ) : page === 'activity' ? (
             <Activity
               online={online}
-              tests={workspace.tests.map((test) => ({ id: test.id, name: test.name }))}
+              tests={visibleTests.map((test) => ({ id: test.id, name: test.name }))}
               initialRunId={route.runId}
               onOpenRun={(id) => navigate({ page: 'activity', runId: id })}
               onBack={() => navigate({ page: 'activity' })}
@@ -1327,7 +1379,7 @@ export default function App() {
                   </Button>
                 </div>
                 <div className="tests-summary">
-                  <strong>{workspace.tests.length}</strong>{' '}
+                  <strong>{visibleTests.length}</strong>{' '}
                   {t('Tests')}{' '}
                   <span className="summary-separator" />{' '}
                   <span className="green">
@@ -1352,7 +1404,7 @@ export default function App() {
                     </div>
                     <span className="panel-meta">{t('Saved operations')}</span>
                   </div>
-                  {workspace.tests
+                  {visibleTests
                     .filter((test) => test.name.toLowerCase().includes(filter.toLowerCase()))
                     .map((test) => {
                       const run = workspace.runs.find((item) => item.testId === test.id);
@@ -1378,7 +1430,7 @@ export default function App() {
                         </button>
                       );
                     })}
-                  {!workspace.tests.length && (
+                  {!visibleTests.length && (
                     <div className="empty-result">
                       <FlaskConical size={28} />
                       <h3>{t('Your first test starts in Console')}</h3>
@@ -1389,8 +1441,8 @@ export default function App() {
                       </Button>
                     </div>
                   )}
-                  {workspace.tests.length > 0 &&
-                    !workspace.tests.some((test) =>
+                  {visibleTests.length > 0 &&
+                    !visibleTests.some((test) =>
                       test.name.toLowerCase().includes(filter.toLowerCase())
                     ) && <div className="no-matches">{t('No tests match this filter.')}</div>}
                 </section>

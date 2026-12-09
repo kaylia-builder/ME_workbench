@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('me-workbench.sandbox', '1'));
+});
+
+
 test('create, run, fail, skip, reload and delete a multi-step scenario', async ({
   page,
   request,

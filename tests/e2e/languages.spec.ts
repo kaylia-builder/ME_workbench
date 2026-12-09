@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('me-workbench.sandbox', '1'));
+});
+
+
 test('five languages persist, translate dialogs, preserve JSON and run tests', async ({ page }) => {
   await page.goto('/#/advanced');
   await page.getByRole('button', { name: 'counter.get', exact: true }).click();

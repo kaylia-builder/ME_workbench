@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('me-workbench.sandbox', '1'));
+});
+
+
 test('operation groups collapse, expand and keep their state after reload', async ({ page }) => {
   await page.goto('/#/advanced');
   const meStatus = page.getByRole('button', { name: 'me.status', exact: true });
