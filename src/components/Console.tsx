@@ -13,6 +13,7 @@ export function Console({
   onGuided,
   onUpdated,
   onSave,
+  onQuickSave,
   onScenarioCreated,
 }: {
   online: boolean;
@@ -23,6 +24,7 @@ export function Console({
   onGuided: () => void;
   onUpdated: () => Promise<unknown>;
   onSave: (value: Execution) => void;
+  onQuickSave?: (value: Execution) => Promise<unknown>;
   onScenarioCreated: (id: string) => void;
 }) {
   const { t } = useI18n();
@@ -52,6 +54,7 @@ export function Console({
       savedOnly
       onUpdated={onUpdated}
       onSave={onSave}
+      onQuickSave={onQuickSave}
       onScenarioCreated={onScenarioCreated}
     />
   );

@@ -30,6 +30,18 @@ function parseFunctions(value: unknown, accept: (fn: FunctionFragment) => boolea
   return [...new Map(functions.map((item) => [item.format('sighash'), item])).values()];
 }
 
+export function allFunctions(value: unknown): FunctionFragment[] {
+  try {
+    const functions = parseFunctions(value, (fn) =>
+      ['view', 'pure', 'nonpayable', 'payable'].includes(fn.stateMutability)
+    );
+    if (!functions.length) throw new Error();
+    return functions;
+  } catch {
+    throw new Error('ABI must contain a callable function.');
+  }
+}
+
 export function readFunctions(value: unknown): FunctionFragment[] {
   try {
     const functions = parseFunctions(

@@ -340,6 +340,7 @@ Waiting for the query response.|等待查询响应。|A aguardar a resposta da c
 Run an operation to inspect its response, then save it as a repeatable test.|执行操作查看响应，然后保存为可重复测试。|Execute uma operação, inspecione a resposta e guarde um teste repetível.|Ejecuta una operación, revisa la respuesta y guarda una prueba repetible.|Operation ausführen, Antwort prüfen und als wiederholbaren Test speichern.
 to run an operation|执行操作|para executar uma operação|para ejecutar una operación|zum Ausführen einer Operation
 Results stay on your machine|结果保存在本机|Os resultados ficam neste computador|Los resultados se guardan en este equipo|Ergebnisse bleiben auf diesem Gerät
+Test saved.|测试已保存。|Teste guardado.|Prueba guardada.|Test gespeichert.
 Save as Test|保存为测试|Guardar como teste|Guardar como prueba|Als Test speichern
 Testing workflow|测试流程|Fluxo de testes|Flujo de pruebas|Testablauf
 Execute an operation|执行一次操作|Executar uma operação|Ejecutar una operación|Operation ausführen

@@ -1,14 +1,14 @@
 import { networkForOperation } from '../shared/types.js';
 import { executeContract, executeContractWrite, lookupTransaction } from './chain/evm.js';
 import { reconcileTransaction } from './runner/reconcile.js';
-import { contractInput, contractWriteInput } from '../shared/contracts.js';
+import { allFunctions, contractInput, contractWriteInput } from '../shared/contracts.js';
 import Fastify from 'fastify';
 import { runScenario, validateSteps } from './runner/scenarios.js';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { getAddress, Interface } from 'ethers';
+import { getAddress, Interface, type FunctionFragment } from 'ethers';
 import { executeME, isME, ME, type Fetcher } from './chain/me.js';
-import type { Execution } from '../shared/types.js';
+import type { ContractMethod, Execution } from '../shared/types.js';
 import { FileStore } from './storage/store.js';
 import { executeDemo } from './chain/demo.js';
 import { evaluateAssertion } from './runner/assertions.js';
@@ -39,6 +39,37 @@ const testSchema = requestSchema.extend({
     })
     .strict(),
 });
+
+function methodInfo(fn: FunctionFragment): ContractMethod {
+  const kind = ['view', 'pure'].includes(fn.stateMutability) ? 'read' : 'write';
+  return {
+    signature: fn.format('sighash'),
+    name: fn.name,
+    kind,
+    stateMutability: fn.stateMutability,
+    inputs: fn.inputs.map((input, index) => ({
+      name: input.name || `arg${index + 1}`,
+      type: input.type,
+    })),
+    outputs: fn.outputs.map((output, index) => ({
+      name: output.name || `value${index + 1}`,
+      type: output.type,
+    })),
+  };
+}
+
+const contractCallSchema = z
+  .object({
+    method: z.string().trim().min(1).max(200),
+    args: z.array(z.unknown()).max(20).default([]),
+  })
+  .strict();
+const contractWriteBodySchema = contractCallSchema
+  .extend({ confirm: z.literal(true) })
+  .strict();
+const saveTestSchema = z
+  .object({ name: z.string().trim().min(1).max(100).optional() })
+  .strict();
 
 const contractSchema = z
   .object({
@@ -284,6 +315,138 @@ export function createApp(
     return { configured: Boolean(info), ...info };
   });
   app.get('/api/workspace', async () => store.read());
+  app.get<{ Params: { id: string } }>('/api/contracts/:id/methods', async (request, reply) => {
+    const contract = (await store.read()).contracts.find((item) => item.id === request.params.id);
+    if (!contract) return reply.code(404).send({ error: 'Contract not found.' });
+    try {
+      return { methods: allFunctions(contract.abi).map(methodInfo) };
+    } catch (error) {
+      return reply.code(400).send({ error: (error as Error).message });
+    }
+  });
+  app.post<{ Params: { id: string } }>(
+    '/api/contracts/:id/call',
+    async (request, reply) => {
+      const body = contractCallSchema.safeParse(request.body);
+      if (!body.success) return reply.code(400).send({ error: 'Check the method and arguments.' });
+      const contract = (await store.read()).contracts.find((item) => item.id === request.params.id);
+      if (!contract) return reply.code(404).send({ error: 'Contract not found.' });
+      const fn = allFunctions(contract.abi).find(
+        (item) => item.format('sighash') === body.data.method
+      );
+      if (!fn) return reply.code(400).send({ error: 'Unknown contract method.' });
+      if (!['view', 'pure'].includes(fn.stateMutability))
+        return reply.code(400).send({ error: 'This method changes state. Use write.' });
+      const input = {
+        address: contract.address,
+        abi: [JSON.parse(fn.format('json'))],
+        method: body.data.method,
+        args: body.data.args,
+      };
+      try {
+        contractInput(input);
+      } catch (error) {
+        return reply.code(400).send({ error: (error as Error).message });
+      }
+      try {
+        return await perform('me.evm.read', input);
+      } catch (error) {
+        return reply.code(502).send({ error: (error as Error).message });
+      }
+    }
+  );
+  app.post<{ Params: { id: string } }>(
+    '/api/contracts/:id/write',
+    async (request, reply) => {
+      const body = contractWriteBodySchema.safeParse(request.body);
+      if (!body.success)
+        return reply.code(400).send({ error: 'Confirm the method and arguments before writing.' });
+      const contract = (await store.read()).contracts.find((item) => item.id === request.params.id);
+      if (!contract) return reply.code(404).send({ error: 'Contract not found.' });
+      const fn = allFunctions(contract.abi).find(
+        (item) => item.format('sighash') === body.data.method
+      );
+      if (!fn) return reply.code(400).send({ error: 'Unknown contract method.' });
+      if (!['nonpayable', 'payable'].includes(fn.stateMutability))
+        return reply.code(400).send({ error: 'This method is read-only. Use call.' });
+      const input = {
+        address: contract.address,
+        abi: [JSON.parse(fn.format('json'))],
+        method: body.data.method,
+        args: body.data.args,
+        confirm: true,
+      };
+      try {
+        contractWriteInput(input);
+      } catch (error) {
+        return reply.code(400).send({ error: (error as Error).message });
+      }
+      try {
+        return await perform('me.evm.write', input);
+      } catch (error) {
+        return reply.code(502).send({ error: (error as Error).message });
+      }
+    }
+  );
+  app.post<{ Params: { id: string } }>(
+    '/api/executions/:id/save-test',
+    async (request, reply) => {
+      const body = saveTestSchema.safeParse(request.body ?? {});
+      if (!body.success) return reply.code(400).send({ error: 'Check the test name.' });
+      const state = await store.read();
+      const execution = state.executions.find((item) => item.id === request.params.id);
+      if (!execution) return reply.code(404).send({ error: 'Execution not found.' });
+      if (execution.status === 'pending')
+        return reply.code(400).send({ error: 'Wait for the transaction to confirm.' });
+      if (execution.status !== 'success')
+        return reply.code(400).send({ error: 'Only a successful run can become a test.' });
+      if (!['me.evm.read', 'me.evm.write'].includes(execution.operation))
+        return reply.code(400).send({ error: 'Only contract calls can become a test.' });
+      try {
+        return reply.code(201).send(
+          await store.update((workspace) => {
+            if (workspace.tests.length >= 100)
+              throw new Error('This workspace supports up to 100 saved tests.');
+            const contract = workspace.contracts.find(
+              (item) =>
+                item.address.toLowerCase() ===
+                String(execution.input.address ?? '').toLowerCase()
+            );
+            let fn: FunctionFragment | undefined;
+            try {
+              fn = allFunctions(execution.input.abi)[0];
+            } catch {
+              fn = undefined;
+            }
+            const methodName =
+              fn?.name ?? String(execution.input.method ?? 'call').split('(')[0] ?? 'call';
+            const fallbackName = `${contract?.name ?? 'Contract'} ${methodName}`.slice(0, 100);
+            const result = execution.output.result as { value?: unknown } | undefined;
+            const saved = {
+              id: randomUUID(),
+              name: body.data.name ?? fallbackName,
+              operation: execution.operation,
+              input: execution.input,
+              assertion:
+                execution.operation === 'me.evm.write'
+                  ? { path: 'result.value', operator: 'equals' as const, expected: 'success' }
+                  : {
+                      path: 'result.value',
+                      operator: 'equals' as const,
+                      expected: result?.value ?? null,
+                    },
+              networkId: execution.networkId ?? EVM_NETWORK,
+              createdAt: new Date().toISOString(),
+            };
+            workspace.tests.unshift(saved);
+            return saved;
+          })
+        );
+      } catch (error) {
+        return reply.code(409).send({ error: (error as Error).message });
+      }
+    }
+  );
   app.get<{ Params: { id: string } }>('/api/tests/:id/export', async (request, reply) => {
     const test = (await store.read()).tests.find((item) => item.id === request.params.id);
     if (!test) return reply.code(404).send({ error: 'Test not found.' });

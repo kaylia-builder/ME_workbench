@@ -53,6 +53,7 @@ export function ContractReader({
   contract,
   onSelectContract,
   savedOnly = false,
+  onQuickSave,
 }: {
   online: boolean;
   onUpdated: () => Promise<unknown>;
@@ -62,6 +63,7 @@ export function ContractReader({
   contract?: SavedContract;
   onSelectContract?: (id: string) => void;
   savedOnly?: boolean;
+  onQuickSave?: (execution: Execution) => Promise<unknown>;
 }) {
   const { t } = useI18n();
   const [abiText, setAbiText] = useState('');
@@ -76,6 +78,7 @@ export function ContractReader({
   const [result, setResult] = useState<Execution | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [signer, setSigner] = useState<Signer | null>(null);
   const [pending, setPending] = useState<Record<string, unknown> | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -185,15 +188,25 @@ export function ContractReader({
     setResult(null);
     setError('');
     try {
-      const input = {
-        address: address.trim(),
-        abi: [JSON.parse(fn.format('json'))],
-        method: signature,
-        args: argumentValues(),
-        ...(height.trim() ? { blockHeight: height.trim() } : {}),
-      };
-      contractInput(input);
-      setResult(await api<Execution>('/execute', 'POST', { operation: 'me.evm.read', input }));
+      const values = argumentValues();
+      if (savedOnly && contract) {
+        setResult(
+          await api<Execution>(`/contracts/${contract.id}/call`, 'POST', {
+            method: signature,
+            args: values,
+          })
+        );
+      } else {
+        const input = {
+          address: address.trim(),
+          abi: [JSON.parse(fn.format('json'))],
+          method: signature,
+          args: values,
+          ...(height.trim() ? { blockHeight: height.trim() } : {}),
+        };
+        contractInput(input);
+        setResult(await api<Execution>('/execute', 'POST', { operation: 'me.evm.read', input }));
+      }
       await onUpdated().catch(() => undefined);
     } catch (e) {
       setError((e as Error).message);
@@ -207,11 +220,17 @@ export function ContractReader({
     setError('');
     try {
       if (!signer?.configured) throw new Error('No signing account is configured on the server.');
+      const values = argumentValues();
+      if (savedOnly && contract) {
+        setPending({ contractId: contract.id, method: signature, args: values });
+        setConfirmOpen(true);
+        return;
+      }
       const input = {
         address: address.trim(),
         abi: [JSON.parse(fn.format('json'))],
         method: signature,
-        args: argumentValues(),
+        args: values,
         confirm: true,
       };
       contractWriteInput(input);
@@ -229,8 +248,18 @@ export function ContractReader({
     setResult(null);
     setError('');
     try {
+      const savedPending = pending as { contractId?: string; method?: string; args?: unknown[] };
       setResult(
-        await api<Execution>('/execute', 'POST', { operation: 'me.evm.write', input: pending })
+        savedPending.contractId
+          ? await api<Execution>(`/contracts/${savedPending.contractId}/write`, 'POST', {
+              method: savedPending.method,
+              args: savedPending.args,
+              confirm: true,
+            })
+          : await api<Execution>('/execute', 'POST', {
+              operation: 'me.evm.write',
+              input: pending,
+            })
       );
       await onUpdated().catch(() => undefined);
     } catch (e) {
@@ -238,6 +267,23 @@ export function ContractReader({
     } finally {
       setBusy(false);
       setPending(null);
+    }
+  }
+
+  async function saveResult() {
+    if (!result || saving) return;
+    if (!onQuickSave) {
+      onSave(result);
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      await onQuickSave(result);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -601,7 +647,9 @@ export function ContractReader({
             <pre>{JSON.stringify(result.output, null, 2)}</pre>
           </details>
           <div className="transfer-actions">
-            <Button onClick={() => onSave(result)}>{t('Save as Test')}</Button>
+            <Button disabled={saving} onClick={() => void saveResult()}>
+              {saving ? t('Saving…') : t('Save as Test')}
+            </Button>
             <Button
               variant="secondary"
               onClick={() => (writer ? prepareWrite() : void query())}

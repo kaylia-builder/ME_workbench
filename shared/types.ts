@@ -89,6 +89,15 @@ export interface TestRun {
   assertion: AssertionResult;
   createdAt: string;
 }
+export interface ContractMethod {
+  signature: string;
+  name: string;
+  kind: 'read' | 'write';
+  stateMutability: string;
+  inputs: { name: string; type: string }[];
+  outputs: { name: string; type: string }[];
+}
+
 export interface SavedContract {
   id: string;
   name: string;

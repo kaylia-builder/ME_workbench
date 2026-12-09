@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../server/app';
 import { FileStore } from '../server/storage/store';
+import type { Execution } from '../shared/types';
 
 const address = '0x1111111111111111111111111111111111111111';
 const abi = ['function get() view returns (uint256)', 'function set(uint256)'];
@@ -90,6 +91,91 @@ describe('saved contracts', () => {
     try {
       expect((await store.read()).contracts).toEqual([]);
     } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+
+describe('contract methods and one-click tests', () => {
+  it('lists methods and turns a successful execution into a test', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'me-contracts-'));
+    const store = new FileStore(join(dir, 'state.json'));
+    const app = createApp(store);
+    try {
+      const created = await app.inject({
+        method: 'POST',
+        url: '/api/contracts',
+        payload: body(),
+      });
+      const id = created.json().id;
+      const methods = await app.inject({ url: `/api/contracts/${id}/methods` });
+      expect(methods.statusCode).toBe(200);
+      expect(methods.json().methods).toMatchObject([
+        { signature: 'get()', kind: 'read' },
+        { signature: 'set(uint256)', kind: 'write' },
+      ]);
+      expect((await app.inject({ url: '/api/contracts/missing/methods' })).statusCode).toBe(404);
+
+      const writeAsRead = await app.inject({
+        method: 'POST',
+        url: `/api/contracts/${id}/call`,
+        payload: { method: 'set(uint256)', args: [1] },
+      });
+      expect(writeAsRead.statusCode).toBe(400);
+      const readAsWrite = await app.inject({
+        method: 'POST',
+        url: `/api/contracts/${id}/write`,
+        payload: { method: 'get()', args: [], confirm: true },
+      });
+      expect(readAsWrite.statusCode).toBe(400);
+
+      const execution: Execution = {
+        id: 'execution-1',
+        mode: 'me-testnet',
+        networkId: 'me-evm-400',
+        operation: 'me.evm.read',
+        input: {
+          address,
+          abi: ['function get() view returns (uint256)'],
+          method: 'get()',
+          args: [],
+        },
+        output: { result: { value: '13' } },
+        status: 'success',
+        durationMs: 1,
+        createdAt: '2026-12-09T00:00:00.000Z',
+      };
+      await store.update((state) => {
+        state.executions.unshift(execution);
+      });
+      const saved = await app.inject({
+        method: 'POST',
+        url: '/api/executions/execution-1/save-test',
+        payload: {},
+      });
+      expect(saved.statusCode).toBe(201);
+      expect(saved.json()).toMatchObject({
+        name: 'Counter get',
+        operation: 'me.evm.read',
+        assertion: { path: 'result.value', operator: 'equals', expected: '13' },
+      });
+      expect(
+        (await app.inject({ url: '/api/workspace' })).json().tests.some(
+          (test: { id: string }) => test.id === saved.json().id
+        )
+      ).toBe(true);
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: '/api/executions/missing/save-test',
+            payload: {},
+          })
+        ).statusCode
+      ).toBe(404);
+    } finally {
+      await app.close();
       await rm(dir, { recursive: true, force: true });
     }
   });

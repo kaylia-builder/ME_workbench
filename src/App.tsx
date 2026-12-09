@@ -327,6 +327,12 @@ export default function App() {
     setError('');
   }
 
+  async function quickSaveTest(execution: Execution) {
+    await api(`/executions/${execution.id}/save-test`, 'POST', {});
+    await refresh();
+    setToast(t('Test saved.'));
+  }
+
   async function execute() {
     if (busyRef.current) return;
     setError('');
@@ -953,6 +959,7 @@ export default function App() {
                 setExecution(value);
                 openSave(value);
               }}
+              onQuickSave={quickSaveTest}
               onScenarioCreated={(id) => {
                 setSelectedId(id);
                 setPage('tests');
