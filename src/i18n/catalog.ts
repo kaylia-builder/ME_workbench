@@ -39,6 +39,8 @@ Check the signer and contract conditions.|检查签名账户与合约条件。|V
 Retry or inspect the node error.|重试或检查节点错误。|Tente novamente ou inspecione o erro do nó.|Reintenta o revisa el error del nodo.|Erneut versuchen oder Knotenfehler prüfen.
 Executed as|执行账户|Executado como|Ejecutado como|Ausgeführt als
 Add contract|添加合约|Adicionar contrato|Añadir contrato|Vertrag hinzufügen
+Use sample Counter|使用示例 Counter|Usar Counter de exemplo|Usar Counter de ejemplo|Beispiel-Counter verwenden
+Sample contract added.|示例合约已添加。|Contrato de exemplo adicionado.|Contrato de ejemplo añadido.|Beispielvertrag hinzugefügt.
 Edit contract|编辑合约|Editar contrato|Editar contrato|Vertrag bearbeiten
 Delete contract?|删除合约？|Eliminar contrato?|¿Eliminar contrato?|Vertrag löschen?
 Delete contract|删除合约|Eliminar contrato|Eliminar contrato|Vertrag löschen

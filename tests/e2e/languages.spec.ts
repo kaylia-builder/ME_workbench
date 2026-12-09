@@ -73,7 +73,7 @@ test('five languages persist, translate dialogs, preserve JSON and run tests', a
   await page.screenshot({ path: 'test-results/german-workbench.png', fullPage: true });
   await page.locator('.language-control select').selectOption('zh-CN');
   await page.getByRole('button', { name: /^测试/ }).click();
-  await page.getByRole('button', { name: /Counter returns the expected value/ }).click();
+  await page.locator('.test-row').first().click();
   await page.getByRole('button', { name: '运行测试', exact: true }).click();
   await expect(page.locator('.report-section')).toContainText('实际值');
   await page.screenshot({ path: 'test-results/chinese-tests.png', fullPage: true });

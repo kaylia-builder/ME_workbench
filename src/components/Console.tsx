@@ -10,6 +10,7 @@ export function Console({
   contract,
   onSelectContract,
   onOpenContracts,
+  onLoadSample,
   onGuided,
   onUpdated,
   onSave,
@@ -21,6 +22,7 @@ export function Console({
   contract?: SavedContract;
   onSelectContract: (id: string) => void;
   onOpenContracts: () => void;
+  onLoadSample: () => Promise<void>;
   onGuided: () => void;
   onUpdated: () => Promise<unknown>;
   onSave: (value: Execution) => void;
@@ -38,6 +40,9 @@ export function Console({
         <h2>{t('No contracts')}</h2>
         <div className="transfer-actions">
           <Button onClick={onOpenContracts}>{t('Add contract')}</Button>
+          <Button variant="secondary" onClick={() => void onLoadSample()}>
+            {t('Use sample Counter')}
+          </Button>
           <Button variant="secondary" onClick={onGuided}>
             {t('Guided check')}
           </Button>

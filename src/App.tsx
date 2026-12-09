@@ -1,6 +1,7 @@
 import { Activity } from './components/Activity';
 import { Console } from './components/Console';
 import { Contracts } from './components/Contracts';
+import { sampleCounter } from '../shared/sample';
 import { FailureSummary } from './components/FailureSummary';
 import { ContractReader } from './components/ContractReader';
 import { ScenarioEditor } from './components/ScenarioEditor';
@@ -201,7 +202,7 @@ export default function App() {
   const [tab, setTab] = useState<'response' | 'history'>('response');
   const [requestTab, setRequestTab] = useState<'parameters' | 'reference'>('parameters');
   const [consoleOpen, setConsoleOpen] = useState(false);
-  const [selectedId, setSelectedId] = useState('starter-counter');
+  const [selectedId, setSelectedId] = useState('');
   const [selectedContractId, setSelectedContractId] = useState('');
   const [signer, setSigner] = useState<{ configured: boolean; address?: string } | null>(null);
   const [name, setName] = useState('');
@@ -216,6 +217,10 @@ export default function App() {
   const [importOpen, setImportOpen] = useState(false);
   const testDetailRef = useRef<HTMLElement>(null);
   const selected = workspace.tests.find((test) => test.id === selectedId);
+  useEffect(() => {
+    if (page === 'tests' && !selected && workspace.tests.length)
+      setSelectedId(workspace.tests[0].id);
+  }, [page, selected, workspace.tests]);
   const selectedContract = workspace.contracts.find(
     (contract) => contract.id === selectedContractId
   );
@@ -224,7 +229,7 @@ export default function App() {
   const activeOperation =
     page === 'tests'
       ? selected?.operation
-      : page === 'workbench' && selectedContract
+      : page === 'workbench' || page === 'contracts'
         ? 'me.evm.read'
         : operation;
   const realMode = activeOperation?.startsWith('me.') ?? false;
@@ -325,6 +330,30 @@ export default function App() {
     setContractView(false);
     setPage('workbench');
     setError('');
+  }
+
+  async function loadSampleContract() {
+    setError('');
+    const existing = workspace.contracts.find(
+      (contract) => contract.address.toLowerCase() === sampleCounter.address.toLowerCase()
+    );
+    if (existing) {
+      setSelectedContractId(existing.id);
+      return;
+    }
+    try {
+      const saved = await api<SavedContract>('/contracts', 'POST', sampleCounter);
+      await refresh();
+      setSelectedContractId(saved.id);
+      setToast(t('Sample contract added.'));
+    } catch (e) {
+      const data = await refresh().catch(() => null);
+      const contract = data?.contracts.find(
+        (item) => item.address.toLowerCase() === sampleCounter.address.toLowerCase()
+      );
+      if (contract) setSelectedContractId(contract.id);
+      else setError((e as Error).message);
+    }
   }
 
   async function quickSaveTest(execution: Execution) {
@@ -475,7 +504,6 @@ export default function App() {
     setBusy(true);
     setError('');
     try {
-      const real = selected?.operation.startsWith('me.') ?? operation.startsWith('me.');
       const steps =
         convert && selected
           ? [
@@ -486,52 +514,24 @@ export default function App() {
                 assertion: selected.assertion,
               },
             ]
-          : selected?.operation === 'me.evm.read'
-            ? [
-                {
-                  id: 'step1',
-                  operation: selected.operation,
-                  input: selected.input,
-                  assertion: selected.assertion,
+          : [
+              {
+                id: 'step1',
+                operation: 'counter.set' as const,
+                input: { value: 7 },
+                assertion: { path: 'result.value', operator: 'equals' as const, expected: 7 },
+              },
+              {
+                id: 'step2',
+                operation: 'counter.get' as const,
+                input: {},
+                assertion: {
+                  path: 'result.value',
+                  operator: 'equals' as const,
+                  expected: { $ref: 'step1.result.value' },
                 },
-              ]
-            : real
-              ? [
-                  {
-                    id: 'step1',
-                    operation: 'me.status',
-                    input: {},
-                    assertion: {
-                      path: 'result.value',
-                      operator: 'equals',
-                      expected: 'mechain_400-1',
-                    },
-                  },
-                  {
-                    id: 'step2',
-                    operation: 'me.block',
-                    input: { height: { $ref: 'step1.result.height' } },
-                    assertion: { path: 'result.value', operator: 'exists', expected: null },
-                  },
-                ]
-              : [
-                  {
-                    id: 'step1',
-                    operation: 'counter.set',
-                    input: { value: 7 },
-                    assertion: { path: 'result.value', operator: 'equals', expected: 7 },
-                  },
-                  {
-                    id: 'step2',
-                    operation: 'counter.get',
-                    input: {},
-                    assertion: {
-                      path: 'result.value',
-                      operator: 'equals',
-                      expected: { $ref: 'step1.result.value' },
-                    },
-                  },
-                ];
+              },
+            ];
       const saved = await api<SavedTest>(
         convert ? `/scenarios/${selected!.id}` : '/scenarios',
         convert ? 'PUT' : 'POST',
@@ -950,6 +950,7 @@ export default function App() {
               contract={selectedContract}
               onSelectContract={setSelectedContractId}
               onOpenContracts={() => setPage('contracts')}
+              onLoadSample={loadSampleContract}
               onGuided={() => {
                 setGuided(true);
                 setPage('advanced');

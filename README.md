@@ -4,7 +4,7 @@ ME_workbench 项目工作区。
 
 ## 本地 Demo
 
-默认打开 **Console**：选择已保存合约 → 选择方法 → 运行；结果直接给出 **Save as Test / Run again**。首次使用可点 **Guided check** 查看三步网络引导。原始 operation ID 与 JSON 控制台只保留在 `#/advanced`，不再出现在主界面。[首次使用说明与易用性测试任务](docs/GUIDED_CHECK.md)。
+默认打开 **Console**：选择已保存合约 → 选择方法 → 运行；结果直接给出 **Save as Test / Run again**。空工作区可点 **Use sample Counter** 一键添加示例合约；首次使用也可点 **Guided check** 查看三步网络引导。原始 operation ID 与 JSON 控制台只保留在 `#/advanced`，不再出现在主界面。[首次使用说明与易用性测试任务](docs/GUIDED_CHECK.md)。
 
 当前支持 ME Hub 查询 `me.status`、`me.block`，EVM 合约只读入口 `me.evm.read`，以及由服务端测试账户签名的合约写入 `me.evm.write`。合约入口支持导入 ABI、生成方法参数表单、解码返回值、保存和重跑测试；写入必须经过确认对话框，私钥只保存在服务端。[合约查询说明](docs/CONTRACT_READ.md)、[签名写入说明与真机记录](docs/EVM_WRITE.md)。
 
