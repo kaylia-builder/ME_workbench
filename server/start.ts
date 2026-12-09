@@ -35,6 +35,9 @@ export async function startWorkbench({
   });
   mkdirSync(dirname(dataFile), { recursive: true });
   const app = createApp(new FileStore(dataFile), fetch, { token: options.token }, undefined, [
+    'http://127.0.0.1:5173',
+    'http://localhost:5173',
+    'http://127.0.0.1:3001',
     `http://127.0.0.1:${options.port}`,
     `http://localhost:${options.port}`,
     ...origins,
