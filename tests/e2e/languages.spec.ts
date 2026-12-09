@@ -1,34 +1,34 @@
 import { test, expect } from '@playwright/test';
 
 test('five languages persist, translate dialogs, preserve JSON and run tests', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/advanced');
   await page.getByRole('button', { name: 'counter.get', exact: true }).click();
   const variants = [
     {
       code: 'en',
-      heading: 'Workbench',
+      heading: 'Advanced',
       language: 'Language',
       guide: 'Quick guide',
       run: 'Run operation',
     },
-    { code: 'zh-CN', heading: '工作台', language: '语言', guide: '快速指南', run: '执行操作' },
+    { code: 'zh-CN', heading: '高级', language: '语言', guide: '快速指南', run: '执行操作' },
     {
       code: 'pt',
-      heading: 'Bancada',
+      heading: 'Avançado',
       language: 'Idioma',
       guide: 'Guia rápido',
       run: 'Executar operação',
     },
     {
       code: 'es',
-      heading: 'Banco de trabajo',
+      heading: 'Avanzado',
       language: 'Idioma',
       guide: 'Guía rápida',
       run: 'Ejecutar operación',
     },
     {
       code: 'de',
-      heading: 'Werkbank',
+      heading: 'Erweitert',
       language: 'Sprache',
       guide: 'Kurzanleitung',
       run: 'Operation ausführen',
@@ -64,6 +64,8 @@ test('five languages persist, translate dialogs, preserve JSON and run tests', a
       await page.locator('.sidebar nav button').first().click();
     }
     await page.setViewportSize({ width: 1440, height: 960 });
+    await page.goto('/#/advanced');
+    await page.getByRole('button', { name: 'counter.get', exact: true }).click();
   }
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))

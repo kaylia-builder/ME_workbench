@@ -8,7 +8,7 @@ test('live ME query → save → rerun → reload → wrong expectation fails', 
   test.setTimeout(60_000);
   const name = `ME live verification ${Date.now()}`;
   try {
-    await page.goto('/');
+    await page.goto('/#/advanced');
     await page.getByRole('button', { name: 'me.status', exact: true }).click();
     await page.getByRole('button', { name: 'Run operation' }).click();
     await expect(page.locator('.response-body')).toContainText('mechain_400-1', {

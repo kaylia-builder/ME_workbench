@@ -10,7 +10,7 @@ test('save, pass, mutate, fail, reload, and delete a test through the UI', async
   page.on('pageerror', (error) => errors.push(error.message));
   try {
     await request.post('/api/reset');
-    await page.goto('/');
+    await page.goto('/#/advanced');
     await page.getByRole('button', { name: 'counter.get', exact: true }).click();
     await expect(page.getByText('Local API ready')).toBeVisible();
     await page.getByRole('button', { name: 'Run operation' }).click();
@@ -26,6 +26,7 @@ test('save, pass, mutate, fail, reload, and delete a test through the UI', async
     await page.getByRole('button', { name: new RegExp(name) }).click();
     await page.getByRole('button', { name: 'Run test', exact: true }).click();
     await expect(page.getByText('Assertion passed.', { exact: true })).toBeVisible();
+    await page.goto('/#/advanced');
     await page.getByRole('button', { name: 'counter.set', exact: true }).click();
     await page.getByRole('textbox', { name: 'Request parameters JSON' }).fill('{"value":8}');
     await page.getByRole('button', { name: 'Run operation' }).click();
@@ -72,13 +73,13 @@ test('save, pass, mutate, fail, reload, and delete a test through the UI', async
 });
 
 test('responsive workspace, input errors, and keyboard-accessible guide', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Console', exact: true }).click();
+  await page.goto('/#/advanced');
+  await page.getByRole('button', { name: 'JSON console', exact: true }).click();
   await expect(page.getByText('Local API ready')).toBeVisible();
   for (const width of [1440, 1024, 768, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 960 });
     await expect(
-      page.getByRole('heading', { name: 'Workbench', exact: false }).first()
+      page.getByRole('heading', { name: 'Advanced', exact: false }).first()
     ).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth

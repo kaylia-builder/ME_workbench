@@ -56,7 +56,7 @@ for (const width of [1440, 390]) {
       await route.fulfill({ json: fixtureRun });
     });
     try {
-      await page.goto('/');
+      await page.goto('/#/advanced');
       await page
         .locator('.workspace-mode')
         .getByRole('button', { name: 'Read a contract', exact: true })
@@ -134,7 +134,7 @@ for (const width of [1440, 390]) {
 
 test('contract reader: five languages fit a 320px phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
-  await page.goto('/');
+  await page.goto('/#/advanced');
   await page
     .locator('.workspace-mode')
     .getByRole('button', { name: 'Read a contract', exact: true })

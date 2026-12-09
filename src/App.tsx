@@ -1,4 +1,5 @@
 import { Activity } from './components/Activity';
+import { Console } from './components/Console';
 import { Contracts } from './components/Contracts';
 import { FailureSummary } from './components/FailureSummary';
 import { ContractReader } from './components/ContractReader';
@@ -134,7 +135,7 @@ function readOperationGroups(): Record<string, boolean> {
   }
 }
 
-type Page = 'workbench' | 'tests' | 'activity' | 'contracts';
+type Page = 'workbench' | 'advanced' | 'tests' | 'activity' | 'contracts';
 type Route = { page: Page; runId?: string };
 
 function parseRoute(): Route {
@@ -143,6 +144,7 @@ function parseRoute(): Route {
   const [head, tail] = raw.split('/');
   if (head === 'tests') return { page: 'tests' };
   if (head === 'contracts') return { page: 'contracts' };
+  if (head === 'advanced') return { page: 'advanced' };
   if (head === 'activity') return { page: 'activity', ...(tail ? { runId: tail } : {}) };
   if (head === 'runs' && tail) return { page: 'activity', runId: tail };
   return { page: 'workbench' };
@@ -162,7 +164,9 @@ export default function App() {
     const hash =
       next.page === 'workbench'
         ? '#/workbench'
-        : next.page === 'tests'
+        : next.page === 'advanced'
+          ? '#/advanced'
+          : next.page === 'tests'
           ? '#/tests'
           : next.page === 'contracts'
             ? '#/contracts'
@@ -217,7 +221,12 @@ export default function App() {
   );
   const latestRun = workspace.runs.find((run) => run.testId === selectedId);
   const meta = operations.find((op) => op.id === operation)!;
-  const activeOperation = page === 'tests' ? selected?.operation : operation;
+  const activeOperation =
+    page === 'tests'
+      ? selected?.operation
+      : page === 'workbench' && selectedContract
+        ? 'me.evm.read'
+        : operation;
   const realMode = activeOperation?.startsWith('me.') ?? false;
   const evmMode = activeOperation === 'me.evm.read' || activeOperation === 'me.evm.write';
   const environmentName = evmMode
@@ -229,8 +238,7 @@ export default function App() {
     (item) =>
       item.mode === 'me-testnet' &&
       item.status === 'success' &&
-      item.networkId ===
-        networkForOperation(page === 'tests' && selected ? selected.operation : operation)
+      item.networkId === networkForOperation(activeOperation ?? 'me.status')
   );
 
   const refresh = useCallback(async () => {
@@ -303,7 +311,7 @@ export default function App() {
     if (!groupOpen(group)) saveGroups({ ...openGroups, [group]: true });
     setGuided(false);
     setContractView(next === 'me.evm.read');
-    setPage('workbench');
+    setPage('advanced');
     setOperation(next);
     setInput(operations.find((op) => op.id === next)!.input);
     setExecution(null);
@@ -314,7 +322,7 @@ export default function App() {
   function openContract(contract: SavedContract) {
     setSelectedContractId(contract.id);
     setGuided(false);
-    setContractView(true);
+    setContractView(false);
     setPage('workbench');
     setError('');
   }
@@ -351,7 +359,7 @@ export default function App() {
       if (
         (event.metaKey || event.ctrlKey) &&
         event.key === 'Enter' &&
-        page === 'workbench' &&
+        page === 'advanced' &&
         !modal &&
         !importOpen &&
         !guided &&
@@ -696,15 +704,17 @@ export default function App() {
         <div className="nav-label">{t('Workspace')}</div>
         <nav aria-label={t('Workspace navigation')}>
           <button
-            className={cn('nav-item', page === 'workbench' && 'active')}
-            aria-current={page === 'workbench' ? 'page' : undefined}
+            className={cn('nav-item', (page === 'workbench' || page === 'advanced') && 'active')}
+            aria-current={
+              page === 'workbench' || page === 'advanced' ? 'page' : undefined
+            }
             onClick={() => {
               setPage('workbench');
               setError('');
             }}
           >
             <Terminal size={18} />
-            <span>{t('Workbench')}</span>
+            <span>{t('Console')}</span>
             <kbd>01</kbd>
           </button>
           <button
@@ -746,6 +756,8 @@ export default function App() {
             <span className="nav-count">{workspace.contracts.length}</span>
           </button>
         </nav>
+        {page === 'advanced' && (
+          <>
         <div className="collection-head">
           <span className="nav-label">{t('Operations')}</span>
           <span className="collection-count">{operations.length}</span>
@@ -780,12 +792,12 @@ export default function App() {
                       onClick={() => chooseOperation(op.id)}
                       className={cn(
                         'operation-nav',
-                        page === 'workbench' && operation === op.id && 'selected'
+                        page === 'advanced' && operation === op.id && 'selected'
                       )}
                     >
                       <span className={cn('operation-square', op.method === 'WRITE' && 'write')} />
                       <span>{op.id}</span>
-                      {page === 'workbench' && operation === op.id && (
+                      {page === 'advanced' && operation === op.id && (
                         <span className="selection-dot" />
                       )}
                     </button>
@@ -795,6 +807,8 @@ export default function App() {
             </div>
           );
         })}
+          </>
+        )}
         <div className="sidebar-bottom">
           <button className="sidebar-guide" onClick={() => showModal('guide')}>
             <BookOpen size={14} /> {t('Guide')}
@@ -821,7 +835,9 @@ export default function App() {
             <span className="slash">/</span>
             <strong>
               {page === 'workbench'
-                ? t('Workbench')
+                ? t('Console')
+                : page === 'advanced'
+                  ? t('Advanced')
                 : page === 'activity'
                   ? route.runId
                     ? t('Run report')
@@ -860,7 +876,7 @@ export default function App() {
         <main
           id="main"
           tabIndex={-1}
-          className={cn('main-content', page === 'workbench' && guided && 'guided-content')}
+          className={cn('main-content', page === 'advanced' && guided && 'guided-content')}
         >
           <div className="page-heading">
             <div>
@@ -868,7 +884,9 @@ export default function App() {
               <div className="title-row">
                 <h1>
                   {page === 'workbench'
-                    ? t('Workbench')
+                    ? t('Console')
+                    : page === 'advanced'
+                      ? t('Advanced')
                     : page === 'activity'
                       ? route.runId
                         ? t('Run report')
@@ -879,7 +897,7 @@ export default function App() {
                 </h1>
               </div>
             </div>
-            {page === 'workbench' && (
+            {(page === 'workbench' || page === 'advanced') && (
               <div className="heading-actions">
                 <Button variant="secondary" onClick={() => showModal('environment')}>
                   <Database size={15} />
@@ -920,9 +938,35 @@ export default function App() {
             </div>
           )}
           {page === 'workbench' ? (
+            <Console
+              online={online}
+              contracts={workspace.contracts}
+              contract={selectedContract}
+              onSelectContract={setSelectedContractId}
+              onOpenContracts={() => setPage('contracts')}
+              onGuided={() => {
+                setGuided(true);
+                setPage('advanced');
+              }}
+              onUpdated={refresh}
+              onSave={(value) => {
+                setExecution(value);
+                openSave(value);
+              }}
+              onScenarioCreated={(id) => {
+                setSelectedId(id);
+                setPage('tests');
+                setMobileTestOpen(true);
+                setToast(t('Scenario created. Run it to verify the write and read-back.'));
+              }}
+            />
+          ) : page === 'advanced' ? (
             <>
               <div className="workspace-mode">
                 <div className="transfer-actions">
+                  <Button variant="secondary" onClick={() => setPage('workbench')}>
+                    {t('Console')}
+                  </Button>
                   {!contractView && (
                     <Button variant="secondary" onClick={() => chooseOperation('me.evm.read')}>
                       {t('Read a contract')}
@@ -938,7 +982,7 @@ export default function App() {
                       }
                     }}
                   >
-                    {guided ? t('Console') : t('Guided')}
+                    {guided ? t('JSON console') : t('Guided check')}
                   </Button>
                 </div>
               </div>
@@ -1329,11 +1373,11 @@ export default function App() {
                   {!workspace.tests.length && (
                     <div className="empty-result">
                       <FlaskConical size={28} />
-                      <h3>{t('Your first test starts in Workbench')}</h3>
+                      <h3>{t('Your first test starts in Console')}</h3>
                       <p>{t('Execute an operation, then select Save as Test.')}</p>
                       <Button variant="secondary" onClick={() => setPage('workbench')}>
                         {' '}
-                        {t('Open workbench')}{' '}
+                        {t('Open console')}{' '}
                       </Button>
                     </div>
                   )}

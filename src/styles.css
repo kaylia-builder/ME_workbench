@@ -3697,3 +3697,10 @@ h1 {
 .run-signer code {
   color: #b9c9a1;
 }
+
+.console-empty {
+  padding: 32px;
+}
+.console-empty h2 {
+  margin: 0 0 18px;
+}

@@ -4,7 +4,7 @@ ME_workbench 项目工作区。
 
 ## 本地 Demo
 
-默认打开三步引导：**检查 ME 网络 → 保存网络检查 → 再次运行**，先看状态摘要，按需展开 JSON。「高级工作台」保留原有请求编辑、模拟器和自定义测试。[首次使用说明与易用性测试任务](docs/GUIDED_CHECK.md)。
+默认打开 **Console**：选择已保存合约 → 选择方法 → 运行；结果直接给出 **Save as Test / Run again**。首次使用可点 **Guided check** 查看三步网络引导。原始 operation ID 与 JSON 控制台只保留在 `#/advanced`，不再出现在主界面。[首次使用说明与易用性测试任务](docs/GUIDED_CHECK.md)。
 
 当前支持 ME Hub 查询 `me.status`、`me.block`，EVM 合约只读入口 `me.evm.read`，以及由服务端测试账户签名的合约写入 `me.evm.write`。合约入口支持导入 ABI、生成方法参数表单、解码返回值、保存和重跑测试；写入必须经过确认对话框，私钥只保存在服务端。[合约查询说明](docs/CONTRACT_READ.md)、[签名写入说明与真机记录](docs/EVM_WRITE.md)。
 
@@ -16,7 +16,7 @@ ME_workbench 项目工作区。
 
 测试页现支持多步骤场景：添加/调整步骤、引用前一步响应、顺序运行、失败后跳过和步骤报告。旧单操作测试继续可用。[场景操作说明](docs/SCENARIOS.md)
 
-新增 **Activity 页面**：按时间查看运行历史、步骤结果与交易详情（hash / block / gas），可从列表打开单次运行报告。侧栏操作按 **ME network / Local simulator** 分组，可收起或展开，选择会保存在本机。支持按测试筛选、分页加载和两轮结果对比（默认忽略时间戳、耗时、区块高度/哈希、交易哈希、nonce、gas）。Workbench / Tests / Activity / Run report 使用 hash 路由，刷新和浏览器前进/后退不丢页面。
+新增 **Activity 页面**：按时间查看运行历史、步骤结果与交易详情（hash / block / gas），可从列表打开单次运行报告。侧栏操作按 **ME network / Local simulator** 分组，可收起或展开，选择会保存在本机。支持按测试筛选、分页加载和两轮结果对比（默认忽略时间戳、耗时、区块高度/哈希、交易哈希、nonce、gas）。Console / Tests / Activity / Contracts / Advanced / Run report 使用 hash 路由，刷新和浏览器前进/后退不丢页面。
 
 新增 **Contracts 页面**：保存合约名称、地址、ABI；Console 从已保存合约进入，不再每次粘贴 ABI。运行报告新增**失败摘要**（哪一步、期望/实际、tx、下一步）和 **Executed as 0x…** 签名账户。
 

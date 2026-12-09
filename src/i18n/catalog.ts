@@ -262,6 +262,11 @@ LOCAL|本地|LOCAL|LOCAL|LOKAL
 Workspace|工作区|Espaço de trabalho|Espacio de trabajo|Arbeitsbereich
 Contract testing|合约测试|Testes de contrato|Pruebas de contrato|Vertragstests
 Console|控制台|Consola|Consola|Konsole
+Advanced|高级|Avançado|Avanzado|Erweitert
+No contracts|还没有合约|Ainda não há contratos|Aún no hay contratos|Noch keine Verträge
+Guided check|引导检查|Verificação guiada|Comprobación guiada|Geführte Prüfung
+Run again|再运行一次|Executar novamente|Ejecutar de nuevo|Erneut ausführen
+JSON console|JSON 控制台|Consola JSON|Consola JSON|JSON-Konsole
 Guided|引导|Guiado|Guiado|Geführt
 Check network|检查网络|Verificar rede|Comprobar red|Netzwerk prüfen
 Verified|已验证|Verificado|Verificado|Bestätigt
@@ -354,6 +359,8 @@ Saved tests|已保存测试|Testes guardados|Pruebas guardadas|Gespeicherte Test
 Collection|集合|Coleção|Colección|Sammlung
 Saved operations|已保存操作|Operações guardadas|Operaciones guardadas|Gespeicherte Operationen
 Your first test starts in Workbench|在工作台创建第一个测试|Crie o primeiro teste na Bancada|Crea tu primera prueba en el banco de trabajo|Ersten Test in der Werkbank erstellen
+Your first test starts in Console|在控制台创建第一个测试|Crie o primeiro teste na Consola|Crea tu primera prueba en la consola|Ersten Test in der Konsole erstellen
+Open console|打开控制台|Abrir consola|Abrir consola|Konsole öffnen
 Execute an operation, then select Save as Test.|执行操作，然后选择“保存为测试”。|Execute uma operação e selecione Guardar como teste.|Ejecuta una operación y selecciona Guardar como prueba.|Operation ausführen und Als Test speichern wählen.
 Open workbench|打开工作台|Abrir bancada|Abrir banco de trabajo|Werkbank öffnen
 No tests match this filter.|没有匹配的测试。|Nenhum teste corresponde ao filtro.|Ninguna prueba coincide con el filtro.|Keine Tests entsprechen diesem Filter.

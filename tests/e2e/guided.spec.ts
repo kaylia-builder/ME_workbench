@@ -61,9 +61,9 @@ for (const width of [1440, 390]) {
       });
     });
     try {
-      await page.goto('/');
+      await page.goto('/#/advanced');
       await expect(
-        page.getByRole('heading', { name: 'Workbench', exact: true })
+        page.getByRole('heading', { name: 'Advanced', exact: true })
       ).toBeVisible();
       await expect(page.getByLabel('Request parameters JSON')).not.toBeVisible();
       await expect(
@@ -135,7 +135,7 @@ test('first-use check: failures cannot be saved and five languages fit small pho
   await page.route('**/api/execute', (route) =>
     route.fulfill({ status: 502, json: { error: 'fetch failed' } })
   );
-  await page.goto('/');
+  await page.goto('/#/advanced');
   await page.getByRole('button', { name: 'Check network', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Step failed');
   await expect(

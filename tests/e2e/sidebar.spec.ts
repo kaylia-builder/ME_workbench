@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('operation groups collapse, expand and keep their state after reload', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/advanced');
   const meStatus = page.getByRole('button', { name: 'me.status', exact: true });
   await expect(meStatus).toBeVisible();
   const meGroup = page.locator('.collection-name').filter({ hasText: 'ME network' });

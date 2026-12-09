@@ -16,8 +16,8 @@ test('phone: select operations, save, rerun, inspect failure, and return to the 
   page.on('pageerror', (error) => errors.push(error.message));
   try {
     await request.post('/api/reset');
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Console', exact: true }).tap();
+    await page.goto('/#/advanced');
+    await page.getByRole('button', { name: 'JSON console', exact: true }).tap();
     const operation = page.getByRole('combobox', { name: 'Operation', exact: true });
     await operation.selectOption('me.status');
     await expect(page.getByLabel('Request parameters JSON')).toHaveValue('{}');
@@ -76,8 +76,8 @@ test('phone: live ME status query can be saved and rerun', async ({ page, reques
   test.setTimeout(60_000);
   const name = `Phone live ME ${Date.now()}`;
   try {
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Console', exact: true }).tap();
+    await page.goto('/#/advanced');
+    await page.getByRole('button', { name: 'JSON console', exact: true }).tap();
     await page.locator('.mobile-operation select').selectOption('me.status');
     await page.getByRole('button', { name: 'Run operation' }).tap();
     await expect(page.locator('.response-body')).toContainText('mechain_400-1', {
@@ -105,8 +105,8 @@ test('phone: live ME status query can be saved and rerun', async ({ page, reques
 });
 
 test('phone: node errors stay visible and another operation can still run', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Console', exact: true }).tap();
+  await page.goto('/#/advanced');
+  await page.getByRole('button', { name: 'JSON console', exact: true }).tap();
   await page.locator('.mobile-operation select').selectOption('me.status');
   await page.route('**/api/execute', (route) =>
     route.fulfill({ status: 502, json: { error: 'fetch failed' } })
@@ -126,8 +126,8 @@ test('phone: node errors stay visible and another operation can still run', asyn
 test('phone: all languages fit at 320px and environment and guide stay accessible', async ({
   page,
 }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Console', exact: true }).tap();
+  await page.goto('/#/advanced');
+  await page.getByRole('button', { name: 'JSON console', exact: true }).tap();
   for (const code of ['en', 'zh-CN', 'pt', 'es', 'de']) {
     await page.locator('.language-control select').selectOption(code);
     await page.locator('.mobile-operation select').selectOption('me.status');

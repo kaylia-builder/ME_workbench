@@ -5,6 +5,8 @@
 
 > 2026-12-09 进度：Contracts 对象/页面、Console 已保存合约入口、失败摘要、签名账户可见已完成；本地 CLI/tarball/Docker 交付已接通。Sandbox 降级、空状态模板和可选只读公网 demo 仍待做。
 >
+> 2026-12-09 17:10：Console 已改为合约优先；operation ID、ABI 粘贴、区块高度移入 `#/advanced`。下一步是把 ABI 解析/编码也交给后端（methods/call/write 接口）。
+>
 > 交付形态：本地优先。`me-workbench` 单进程同源托管 API + 页面，数据在 `~/.me-workbench`；公网只做试用/分享，不是产品必需。
 
 ---

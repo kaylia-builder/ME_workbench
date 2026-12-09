@@ -52,6 +52,7 @@ export function ContractReader({
   contracts = [],
   contract,
   onSelectContract,
+  savedOnly = false,
 }: {
   online: boolean;
   onUpdated: () => Promise<unknown>;
@@ -60,6 +61,7 @@ export function ContractReader({
   contracts?: SavedContract[];
   contract?: SavedContract;
   onSelectContract?: (id: string) => void;
+  savedOnly?: boolean;
 }) {
   const { t } = useI18n();
   const [abiText, setAbiText] = useState('');
@@ -359,7 +361,7 @@ export function ContractReader({
                 }
               }}
             >
-              <option value="">{t('Paste ABI')}</option>
+              {!savedOnly && <option value="">{t('Paste ABI')}</option>}
               {contracts.map((item) => (
                 <option value={item.id} key={item.id}>
                   {item.name} · {item.address.slice(0, 6)}…{item.address.slice(-4)}
@@ -368,7 +370,7 @@ export function ContractReader({
             </select>
           </label>
         )}
-        {!contract && (
+        {!contract && !savedOnly && (
           <>
         <label className="field">
           {t('ABI file')}
@@ -463,7 +465,7 @@ export function ContractReader({
               <input
                 placeholder="0x…"
                 value={address}
-                readOnly={Boolean(contract)}
+                readOnly={Boolean(contract) || savedOnly}
                 autoComplete="off"
                 spellCheck={false}
                 onChange={(event) => {
@@ -517,7 +519,7 @@ export function ContractReader({
                 )}
               </label>
             ))}
-            {!writer && (
+            {!writer && !savedOnly && (
               <label className="field">
                 {t('Block height (optional)')}
                 <input
@@ -598,12 +600,23 @@ export function ContractReader({
             <summary>{t('View raw response')}</summary>
             <pre>{JSON.stringify(result.output, null, 2)}</pre>
           </details>
-          <Button onClick={() => onSave(result)}>{t('Save as Test')}</Button>
-          {writer && result.status === 'success' && result.operation === 'me.evm.write' && readFn && (
-            <Button variant="secondary" onClick={openScenario}>
-              {t('Save as write + read scenario')}
+          <div className="transfer-actions">
+            <Button onClick={() => onSave(result)}>{t('Save as Test')}</Button>
+            <Button
+              variant="secondary"
+              onClick={() => (writer ? prepareWrite() : void query())}
+            >
+              {t('Run again')}
             </Button>
-          )}
+            {writer &&
+              result.status === 'success' &&
+              result.operation === 'me.evm.write' &&
+              readFn && (
+                <Button variant="secondary" onClick={openScenario}>
+                  {t('Save as write + read scenario')}
+                </Button>
+              )}
+          </div>
         </section>
       ) : null}
       <Dialog
