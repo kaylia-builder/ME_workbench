@@ -3,6 +3,7 @@ import {
   networkForOperation,
   scenarioOperations,
   type Assertion,
+  type SavedContract,
   type SavedTest,
   type ScenarioStep,
   type TestRun,
@@ -14,6 +15,7 @@ import { Dialog } from './ui/dialog';
 import { TransactionCheck } from './TransactionCheck';
 import { InfoTip } from './ui/info';
 import { FailureSummary } from './FailureSummary';
+import { EvmStepEditor } from './EvmStepEditor';
 import { executionSigner } from '../lib/failure';
 
 type Draft = Omit<ScenarioStep, 'input' | 'assertion'> & {
@@ -33,10 +35,12 @@ const draft = (step: ScenarioStep): Draft => ({
 export function ScenarioEditor({
   test,
   run,
+  contracts = [],
   onUpdated,
 }: {
   test: SavedTest;
   run?: TestRun;
+  contracts?: SavedContract[];
   onUpdated: () => Promise<unknown>;
 }) {
   const { t } = useI18n();
@@ -52,11 +56,23 @@ export function ScenarioEditor({
   }, [test]);
   const real = test.operation.startsWith('me.');
   const hasWrite = steps.some((step) => step.operation === 'me.evm.write');
+  const evmScenario = networkForOperation(test.operation) === 'me-evm-400';
   const allowed = scenarioOperations.filter(
     (op) => networkForOperation(op.id) === networkForOperation(test.operation)
   );
   function change(index: number, patch: Partial<Draft>) {
-    setSteps((current) => current.map((step, i) => (i === index ? { ...step, ...patch } : step)));
+    setSteps((current) =>
+      current.map((step, i) => {
+        if (i !== index) return step;
+        const next = { ...step, ...patch };
+        if (patch.operation && patch.operation !== step.operation) {
+          next.path = 'result.value';
+          next.operator = 'equals';
+          next.expectedText = patch.operation === 'me.evm.write' ? '"success"' : '""';
+        }
+        return next;
+      })
+    );
   }
   function move(index: number, delta: number) {
     setSteps((current) => {
@@ -85,6 +101,44 @@ export function ScenarioEditor({
       };
     });
   }
+  async function addContractStep() {
+    if (busy || !contracts.length || !evmScenario) return;
+    setBusy(true);
+    setError('');
+    try {
+      const contract = contracts[0];
+      const data = await api<{ methods: { signature: string; kind: 'read' | 'write'; inputs: { name: string; type: string }[]; abi: Record<string, unknown> }[] }>(
+        `/contracts/${contract.id}/methods`
+      );
+      const method = data.methods.find((item) => item.kind === 'read') ?? data.methods[0];
+      if (!method) throw new Error('This contract has no callable method.');
+      const write = method.kind === 'write';
+      setSteps((current) => [
+        ...current,
+        draft({
+          id: `step_${crypto.randomUUID().slice(0, 8)}`,
+          operation: write ? 'me.evm.write' : 'me.evm.read',
+          input: {
+            address: contract.address,
+            abi: [method.abi],
+            method: method.signature,
+            args: method.inputs.map(() => ''),
+            ...(write ? { confirm: true } : {}),
+          },
+          assertion: {
+            path: 'result.value',
+            operator: 'equals',
+            expected: write ? 'success' : '',
+          },
+        }),
+      ]);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function save(andRun = false) {
     if (busy) return;
     setError('');
@@ -158,32 +212,46 @@ export function ScenarioEditor({
                 </Button>
               </div>
             </div>
-            <label className="field">
-              {t('Operation')}
-              <select
-                value={step.operation}
-                onChange={(e) => {
-                  const op = allowed.find((op) => op.id === e.target.value)!;
-                  change(index, { operation: op.id, inputText: op.input });
-                }}
-              >
-                {allowed.map((op) => (
-                  <option value={op.id} key={op.id}>
-                    {op.id} — {t(op.name)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              {t('Parameters')}
-              <textarea
-                aria-label={t('Parameters')}
-                className="scenario-json"
-                value={step.inputText}
-                onChange={(e) => change(index, { inputText: e.target.value })}
-                spellCheck={false}
+            {step.operation.startsWith('me.evm.') && contracts.length ? (
+              <EvmStepEditor
+                contracts={contracts}
+                inputText={step.inputText}
+                previous={steps.slice(0, index).map((item) => ({
+                  id: item.id,
+                  operation: item.operation,
+                }))}
+                onChange={(patch) => change(index, patch)}
               />
-            </label>
+            ) : (
+              <>
+                <label className="field">
+                  {t('Operation')}
+                  <select
+                    value={step.operation}
+                    onChange={(e) => {
+                      const op = allowed.find((op) => op.id === e.target.value)!;
+                      change(index, { operation: op.id, inputText: op.input });
+                    }}
+                  >
+                    {allowed.map((op) => (
+                      <option value={op.id} key={op.id}>
+                        {op.id} — {t(op.name)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  {t('Parameters')}
+                  <textarea
+                    aria-label={t('Parameters')}
+                    className="scenario-json"
+                    value={step.inputText}
+                    onChange={(e) => change(index, { inputText: e.target.value })}
+                    spellCheck={false}
+                  />
+                </label>
+              </>
+            )}
             <div className="field-row">
               <label className="field">
                 {t('Response path')}
@@ -219,6 +287,13 @@ export function ScenarioEditor({
           </section>
         ))}
         <div className="scenario-actions">
+          <Button
+            variant="secondary"
+            disabled={busy || !evmScenario || !contracts.length || steps.length >= 20}
+            onClick={() => void addContractStep()}
+          >
+            {t('Add contract step')}
+          </Button>
           <Button
             variant="secondary"
             disabled={busy || steps.length >= 20}

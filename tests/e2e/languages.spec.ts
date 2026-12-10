@@ -5,7 +5,18 @@ test.beforeEach(async ({ page }) => {
 });
 
 
-test('five languages persist, translate dialogs, preserve JSON and run tests', async ({ page }) => {
+test('five languages persist, translate dialogs, preserve JSON and run tests', async ({ page, request }) => {
+  const fixtureName = `Language check ${Date.now()}`;
+  const fixture = await (
+    await request.post('/api/tests', {
+      data: {
+        name: fixtureName,
+        operation: 'me.status',
+        input: {},
+        assertion: { path: 'result.network', operator: 'equals', expected: 'mechain_400-1' },
+      },
+    })
+  ).json();
   await page.goto('/#/advanced');
   await page.getByRole('button', { name: 'counter.get', exact: true }).click();
   const variants = [
@@ -78,8 +89,9 @@ test('five languages persist, translate dialogs, preserve JSON and run tests', a
   await page.screenshot({ path: 'test-results/german-workbench.png', fullPage: true });
   await page.locator('.language-control select').selectOption('zh-CN');
   await page.getByRole('button', { name: /^测试/ }).click();
-  await page.locator('.test-row').first().click();
+  await page.getByRole('button', { name: new RegExp(fixtureName) }).click();
   await page.getByRole('button', { name: '运行测试', exact: true }).click();
   await expect(page.locator('.report-section')).toContainText('实际值');
   await page.screenshot({ path: 'test-results/chinese-tests.png', fullPage: true });
+  await request.delete(`/api/tests/${fixture.id}`);
 });

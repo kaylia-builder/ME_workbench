@@ -49,6 +49,7 @@ import {
   networkForOperation,
   operations,
   type Assertion,
+  type ContractMethod,
   type Execution,
   type Operation,
   type SavedContract,
@@ -525,6 +526,52 @@ export default function App() {
       setBusy(false);
     }
   }
+  async function createEvmScenario() {
+    if (busyRef.current || !workspace.contracts.length) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const contract = workspace.contracts[0];
+      const data = await api<{ methods: ContractMethod[] }>(
+        `/contracts/${contract.id}/methods`
+      );
+      const method = data.methods.find((item) => item.kind === 'read') ?? data.methods[0];
+      if (!method) throw new Error('This contract has no callable method.');
+      const write = method.kind === 'write';
+      const saved = await api<SavedTest>('/scenarios', 'POST', {
+        name: t('New EVM scenario'),
+        steps: [
+          {
+            id: `step_${crypto.randomUUID().slice(0, 8)}`,
+            operation: write ? 'me.evm.write' : 'me.evm.read',
+            input: {
+              address: contract.address,
+              abi: [method.abi],
+              method: method.signature,
+              args: method.inputs.map(() => ''),
+              ...(write ? { confirm: true } : {}),
+            },
+            assertion: {
+              path: 'result.value',
+              operator: 'equals',
+              expected: write ? 'success' : '',
+            },
+          },
+        ],
+      });
+      await refresh();
+      setSelectedId(saved.id);
+      setPage('tests');
+      setMobileTestOpen(true);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
   async function createScenario(convert = false) {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -1374,6 +1421,15 @@ export default function App() {
                   <Button variant="secondary" disabled={busy} onClick={() => void createScenario()}>
                     {t('Create scenario')}
                   </Button>
+                  {workspace.contracts.length > 0 && (
+                    <Button
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => void createEvmScenario()}
+                    >
+                      {t('New EVM scenario')}
+                    </Button>
+                  )}
                   <Button variant="secondary" disabled={busy} onClick={() => setImportOpen(true)}>
                     <Upload size={15} /> {t('Import test')}
                   </Button>
@@ -1489,6 +1545,7 @@ export default function App() {
                           key={selected.id}
                           test={selected}
                           run={latestRun}
+                          contracts={workspace.contracts}
                           onUpdated={refresh}
                         />
                       ) : (

@@ -14,7 +14,7 @@ ME_workbench 项目工作区。
 
 界面右上角支持 English、简体中文、Português、Español、Deutsch，选择会保存在本机；代码参数与原始链上响应保持不变。[多语言说明](docs/LANGUAGES.md)
 
-测试页现支持多步骤场景：添加/调整步骤、引用前一步响应、顺序运行、失败后跳过和步骤报告。旧单操作测试继续可用。[场景操作说明](docs/SCENARIOS.md)
+测试页现支持多步骤场景：添加/调整步骤、引用前一步响应、顺序运行、失败后跳过和步骤报告。EVM 场景可直接 **Add contract step**，从已保存合约选择方法、填参数、引用前一步结果，并支持写入后读取断言。旧单操作测试继续可用。[场景操作说明](docs/SCENARIOS.md)
 
 新增 **Activity 页面**：按时间查看运行历史、步骤结果与交易详情（hash / block / gas），可从列表打开单次运行报告。侧栏操作按 **ME network / Local simulator** 分组，可收起或展开，选择会保存在本机。支持按测试筛选、分页加载和两轮结果对比（默认忽略时间戳、耗时、区块高度/哈希、交易哈希、nonce、gas）。Console / Tests / Activity / Contracts / Settings / Advanced / Run report 使用 hash 路由，刷新和浏览器前进/后退不丢页面。
 

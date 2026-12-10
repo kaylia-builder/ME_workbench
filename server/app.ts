@@ -55,6 +55,7 @@ function methodInfo(fn: FunctionFragment): ContractMethod {
       name: output.name || `value${index + 1}`,
       type: output.type,
     })),
+    abi: JSON.parse(fn.format('json')) as Record<string, unknown>,
   };
 }
 

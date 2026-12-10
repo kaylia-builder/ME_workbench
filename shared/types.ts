@@ -96,6 +96,7 @@ export interface ContractMethod {
   stateMutability: string;
   inputs: { name: string; type: string }[];
   outputs: { name: string; type: string }[];
+  abi: Record<string, unknown>;
 }
 
 export interface SavedContract {

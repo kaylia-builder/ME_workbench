@@ -188,12 +188,19 @@ Move down|下移|Descer|Bajar|Nach unten
 Remove step|删除步骤|Remover passo|Eliminar paso|Schritt entfernen
 Reference an earlier response with|引用前面响应的格式：|Referencie uma resposta anterior com|Referencia una respuesta anterior con|Frühere Antwort referenzieren mit
 Add step|添加步骤|Adicionar passo|Añadir paso|Schritt hinzufügen
+Add contract step|添加合约步骤|Adicionar passo de contrato|Añadir paso de contrato|Vertragsschritt hinzufügen
+Method|方法|Método|Método|Methode
+Select method|选择方法|Selecionar método|Seleccionar método|Methode auswählen
+Value|值|Valor|Valor|Wert
+Literal|字面值|Literal|Literal|Literal
+Write|写入|Escrever|Escribir|Schreiben
 Run scenario|运行场景|Executar cenário|Ejecutar escenario|Szenario ausführen
 Step report|步骤报告|Relatório de passos|Informe de pasos|Schrittbericht
 Report uses the saved snapshot from this run. Unsaved edits are not shown.|报告使用本次运行的保存快照，不反映未保存的编辑。|O relatório usa o registo desta execução, sem alterações não guardadas.|El informe usa la copia de esta ejecución, sin cambios no guardados.|Bericht nutzt den Schnappschuss dieser Ausführung, ohne ungespeicherte Änderungen.
 All steps run again. Local writes change the demo counter and cannot be rolled back automatically. ME steps are read-only.|所有步骤会重新执行；本地写入会修改演示计数器，不自动回滚。ME 步骤仅查询。|Todos os passos serão repetidos. Escritas locais alteram o contador sem reversão automática. Passos ME são só de leitura.|Se repetirán todos los pasos. Las escrituras locales cambian el contador sin reversión automática. Los pasos ME son de solo lectura.|Alle Schritte werden erneut ausgeführt. Lokales Schreiben ändert den Zähler ohne automatisches Zurücksetzen. ME-Schritte lesen nur.
 Confirm and run|确认并运行|Confirmar e executar|Confirmar y ejecutar|Bestätigen und ausführen
 New scenario|新场景|Novo cenário|Nuevo escenario|Neues Szenario
+New EVM scenario|新建 EVM 场景|Novo cenário EVM|Nuevo escenario EVM|Neues EVM-Szenario
 Create scenario|创建场景|Criar cenário|Crear escenario|Szenario erstellen
 Convert to scenario|转为场景|Converter em cenário|Convertir en escenario|In Szenario umwandeln
 Invalid step reference.|步骤引用格式无效。|Referência de passo inválida.|Referencia de paso no válida.|Ungültiger Schrittverweis.
