@@ -256,6 +256,7 @@ export function SavedConsole({
               <label className="field" key={`${signature}-${index}`}>
                 {input.name} ({input.type})
                 <input
+                  aria-label={input.name}
                   value={args[index] ?? ''}
                   spellCheck={false}
                   onChange={(event) => {
@@ -293,7 +294,36 @@ export function SavedConsole({
               <code>{hash}</code>
             </p>
           )}
-          <TransactionCheck hash={hash} onConfirmed={() => void onUpdated()} />
+          <TransactionCheck
+            hash={hash}
+            onConfirmed={(transaction) => {
+              void onUpdated();
+              setResult((previous) => {
+                if (!previous) return previous;
+                const success = transaction.status === 'success';
+                return {
+                  ...previous,
+                  status: success ? 'success' : 'error',
+                  output: {
+                    ...previous.output,
+                    result: {
+                      ...(previous.output.result as Record<string, unknown>),
+                      value: success ? 'success' : 'failed',
+                    },
+                    transaction: {
+                      ...(previous.output.transaction as Record<string, unknown>),
+                      status: transaction.status,
+                      blockNumber: transaction.blockNumber,
+                      gasUsed: transaction.gasUsed,
+                    },
+                  },
+                  ...(success
+                    ? {}
+                    : { error: 'The transaction was mined but reverted.' }),
+                };
+              });
+            }}
+          />
         </section>
       ) : result ? (
         <section className="contract-result" aria-label={t('Contract result')}>
