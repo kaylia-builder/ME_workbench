@@ -117,6 +117,28 @@ describe('contract methods and one-click tests', () => {
       ]);
       expect((await app.inject({ url: '/api/contracts/missing/methods' })).statusCode).toBe(404);
 
+      const invalidScenario = await app.inject({
+        method: 'POST',
+        url: '/api/scenarios',
+        payload: {
+          name: 'Invalid EVM scenario',
+          steps: [
+            {
+              id: 'step1',
+              operation: 'me.evm.write',
+              input: {
+                address,
+                abi: ['function set(uint256)'],
+                method: 'set(uint256)',
+                args: [],
+                confirm: true,
+              },
+              assertion: { path: 'result.value', operator: 'equals', expected: 'success' },
+            },
+          ],
+        },
+      });
+      expect(invalidScenario.statusCode).toBe(400);
       const writeAsRead = await app.inject({
         method: 'POST',
         url: `/api/contracts/${id}/call`,

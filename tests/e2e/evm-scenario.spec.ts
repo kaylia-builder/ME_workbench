@@ -52,10 +52,13 @@ test('adds a saved contract step to a scenario', async ({ page, request }) => {
     await page.getByRole('button', { name: 'Convert to scenario', exact: true }).click();
     await expect(page.locator('.scenario-step')).toHaveCount(1);
     await page.getByRole('button', { name: 'Add contract step', exact: true }).click();
+    const addDialog = page.getByRole('dialog');
+    await addDialog.getByLabel('Method').selectOption('set(uint256)');
+    await addDialog.getByRole('button', { name: 'Add step', exact: true }).click();
     await expect(page.locator('.scenario-step')).toHaveCount(2);
 
     const second = page.locator('.scenario-step').nth(1);
-    await second.getByLabel('Method').selectOption('set(uint256)');
+    await expect(second.getByLabel('Method')).toHaveValue('set(uint256)');
     await expect(second.getByLabel('Expected value')).toHaveValue('"success"');
     await second.getByLabel('value', { exact: true }).fill('14');
     await page.getByRole('button', { name: 'Save changes', exact: true }).click();

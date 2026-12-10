@@ -242,12 +242,18 @@ export default function App() {
   );
   const latestRun = workspace.runs.find((run) => run.testId === selectedId);
   const meta = operations.find((op) => op.id === operation)!;
+  const activityRun =
+    page === 'activity'
+      ? workspace.runs.find((item) => item.id === route.runId) ?? workspace.runs[0]
+      : undefined;
   const activeOperation =
     page === 'tests'
       ? selected?.operation
-      : page === 'workbench' || page === 'contracts'
-        ? 'me.evm.read'
-        : operation;
+      : page === 'activity'
+        ? activityRun?.execution.operation ?? operation
+        : page === 'workbench' || page === 'contracts'
+          ? 'me.evm.read'
+          : operation;
   const realMode = activeOperation?.startsWith('me.') ?? false;
   const evmMode = activeOperation === 'me.evm.read' || activeOperation === 'me.evm.write';
   const environmentName = evmMode

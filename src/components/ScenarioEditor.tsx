@@ -3,6 +3,7 @@ import {
   networkForOperation,
   scenarioOperations,
   type Assertion,
+  type ContractMethod,
   type SavedContract,
   type SavedTest,
   type ScenarioStep,
@@ -49,6 +50,11 @@ export function ScenarioEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [confirm, setConfirm] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [addContractId, setAddContractId] = useState('');
+  const [addMethods, setAddMethods] = useState<ContractMethod[]>([]);
+  const [addMethod, setAddMethod] = useState('');
+  const [addLoading, setAddLoading] = useState(false);
   useEffect(() => {
     setName(test.name);
     setSteps(test.steps!.map(draft));
@@ -73,6 +79,25 @@ export function ScenarioEditor({
         return next;
       })
     );
+  }
+  function referencePaths(index: number) {
+    return steps.slice(0, index).flatMap((step) => [
+      `${step.id}.result.value`,
+      ...(step.operation === 'me.evm.write' ? [`${step.id}.transaction.hash`] : []),
+    ]);
+  }
+  function expectedReference(step: Draft) {
+    try {
+      const value = JSON.parse(step.expectedText);
+      return value &&
+        typeof value === 'object' &&
+        !Array.isArray(value) &&
+        typeof (value as { $ref?: unknown }).$ref === 'string'
+        ? String((value as { $ref: string }).$ref)
+        : '';
+    } catch {
+      return '';
+    }
   }
   function move(index: number, delta: number) {
     setSteps((current) => {
@@ -101,42 +126,58 @@ export function ScenarioEditor({
       };
     });
   }
-  async function addContractStep() {
-    if (busy || !contracts.length || !evmScenario) return;
-    setBusy(true);
-    setError('');
+  async function loadAddMethods(contractId: string) {
+    setAddLoading(true);
+    setAddMethods([]);
     try {
-      const contract = contracts[0];
-      const data = await api<{ methods: { signature: string; kind: 'read' | 'write'; inputs: { name: string; type: string }[]; abi: Record<string, unknown> }[] }>(
-        `/contracts/${contract.id}/methods`
+      const data = await api<{ methods: ContractMethod[] }>(
+        `/contracts/${contractId}/methods`
       );
-      const method = data.methods.find((item) => item.kind === 'read') ?? data.methods[0];
-      if (!method) throw new Error('This contract has no callable method.');
-      const write = method.kind === 'write';
-      setSteps((current) => [
-        ...current,
-        draft({
-          id: `step_${crypto.randomUUID().slice(0, 8)}`,
-          operation: write ? 'me.evm.write' : 'me.evm.read',
-          input: {
-            address: contract.address,
-            abi: [method.abi],
-            method: method.signature,
-            args: method.inputs.map(() => ''),
-            ...(write ? { confirm: true } : {}),
-          },
-          assertion: {
-            path: 'result.value',
-            operator: 'equals',
-            expected: write ? 'success' : '',
-          },
-        }),
-      ]);
+      setAddMethods(data.methods);
+      const first = data.methods.find((item) => item.kind === 'read') ?? data.methods[0];
+      setAddMethod(first?.signature ?? '');
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setBusy(false);
+      setAddLoading(false);
     }
+  }
+
+  function openContractStep() {
+    if (!contracts.length || !evmScenario) return;
+    const contract = contracts[0];
+    setAddOpen(true);
+    setAddContractId(contract.id);
+    setAddMethod('');
+    setError('');
+    void loadAddMethods(contract.id);
+  }
+
+  function addContractStepNow() {
+    const contract = contracts.find((item) => item.id === addContractId);
+    const method = addMethods.find((item) => item.signature === addMethod);
+    if (!contract || !method) return;
+    const write = method.kind === 'write';
+    setSteps((current) => [
+      ...current,
+      draft({
+        id: `step_${crypto.randomUUID().slice(0, 8)}`,
+        operation: write ? 'me.evm.write' : 'me.evm.read',
+        input: {
+          address: contract.address,
+          abi: [method.abi],
+          method: method.signature,
+          args: method.inputs.map(() => ''),
+          ...(write ? { confirm: true } : {}),
+        },
+        assertion: {
+          path: 'result.value',
+          operator: 'equals',
+          expected: write ? 'success' : '',
+        },
+      }),
+    ]);
+    setAddOpen(false);
   }
 
   async function save(andRun = false) {
@@ -273,16 +314,45 @@ export function ScenarioEditor({
               </label>
             </div>
             {step.operator !== 'exists' && (
-              <label className="field">
-                {t('Expected value')}
-                <textarea
-                  aria-label={t('Expected value')}
-                  className="scenario-json"
-                  value={step.expectedText}
-                  onChange={(e) => change(index, { expectedText: e.target.value })}
-                  spellCheck={false}
-                />
-              </label>
+              <>
+                <label className="field">
+                  {t('Expected reference')}
+                  <select
+                    aria-label={t('Expected reference')}
+                    value={expectedReference(step)}
+                    onChange={(e) =>
+                      change(index, {
+                        expectedText: e.target.value
+                          ? JSON.stringify({ $ref: e.target.value }, null, 2)
+                          : 'null',
+                      })
+                    }
+                  >
+                    <option value="">{t('Literal')}</option>
+                    {referencePaths(index).map((path) => (
+                      <option value={path} key={path}>
+                        {path}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {expectedReference(step) ? (
+                  <p className="field-note">
+                    <code>{expectedReference(step)}</code>
+                  </p>
+                ) : (
+                  <label className="field">
+                    {t('Expected value')}
+                    <textarea
+                      aria-label={t('Expected value')}
+                      className="scenario-json"
+                      value={step.expectedText}
+                      onChange={(e) => change(index, { expectedText: e.target.value })}
+                      spellCheck={false}
+                    />
+                  </label>
+                )}
+              </>
             )}
           </section>
         ))}
@@ -290,7 +360,7 @@ export function ScenarioEditor({
           <Button
             variant="secondary"
             disabled={busy || !evmScenario || !contracts.length || steps.length >= 20}
-            onClick={() => void addContractStep()}
+            onClick={openContractStep}
           >
             {t('Add contract step')}
           </Button>
@@ -419,6 +489,56 @@ export function ScenarioEditor({
           ))}
         </section>
       )}
+      <Dialog
+        open={addOpen}
+        onOpenChange={(value) => !addLoading && setAddOpen(value)}
+        title={t('Add contract step')}
+        description={t('Choose a contract and method.')}
+      >
+        <label className="field">
+          {t('Contract')}
+          <select
+            value={addContractId}
+            onChange={(event) => {
+              setAddContractId(event.target.value);
+              setAddMethod('');
+              void loadAddMethods(event.target.value);
+            }}
+          >
+            {contracts.map((contract) => (
+              <option value={contract.id} key={contract.id}>
+                {contract.name} · {contract.address.slice(0, 6)}…{contract.address.slice(-4)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          {t('Method')}
+          <select
+            value={addMethod}
+            disabled={addLoading || !addMethods.length}
+            onChange={(event) => setAddMethod(event.target.value)}
+          >
+            {addMethods.map((method) => (
+              <option value={method.signature} key={method.signature}>
+                {method.kind === 'write' ? `${t('Write')} · ` : ''}
+                {method.signature}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="dialog-actions">
+          <Button variant="secondary" disabled={addLoading} onClick={() => setAddOpen(false)}>
+            {t('Cancel')}
+          </Button>
+          <Button
+            disabled={addLoading || !addMethod}
+            onClick={addContractStepNow}
+          >
+            {t('Add step')}
+          </Button>
+        </div>
+      </Dialog>
       <Dialog
         open={confirm}
         onOpenChange={(value) => !busy && setConfirm(value)}

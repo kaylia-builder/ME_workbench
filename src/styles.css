@@ -111,7 +111,7 @@ select {
   color: #15200e;
   padding: 12px 20px;
 }
-.skip-link:focus {
+.skip-link:focus-visible {
   top: 16px;
 }
 .app-shell {

@@ -9,6 +9,7 @@ import type {
   TestRun,
 } from '../../shared/types.js';
 import { evaluateAssertion } from './assertions.js';
+import { contractInput, contractWriteInput } from '../../shared/contracts.js';
 
 const parts = (ref: string) => {
   const path = ref.split('.');
@@ -52,6 +53,8 @@ export function validateSteps(steps: ScenarioStep[]) {
     };
     walk(step.input, check);
     walk(step.assertion.expected, check);
+    if (step.operation === 'me.evm.read') contractInput(step.input, true);
+    if (step.operation === 'me.evm.write') contractWriteInput(step.input, true);
     seen.add(step.id);
   }
 }

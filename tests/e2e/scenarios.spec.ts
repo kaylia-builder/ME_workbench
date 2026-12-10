@@ -30,11 +30,11 @@ test('create, run, fail, skip, reload and delete a multi-step scenario', async (
       .getByRole('button', { name: 'Confirm and run', exact: true })
       .click();
     await expect(page.locator('.scenario-report .step-result.passed')).toHaveCount(3);
-    await page
-      .locator('.scenario-step')
-      .nth(1)
-      .getByLabel('Expected value', { exact: true })
-      .fill('8');
+    const secondStep = page.locator('.scenario-step').nth(1);
+    await secondStep
+      .getByRole('combobox', { name: 'Expected reference', exact: true })
+      .selectOption({ label: 'Literal' });
+    await secondStep.getByLabel('Expected value', { exact: true }).fill('8');
     await page.getByRole('button', { name: 'Run scenario', exact: true }).click();
     await page
       .getByRole('dialog')

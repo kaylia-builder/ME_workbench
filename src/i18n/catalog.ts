@@ -189,6 +189,7 @@ Remove step|删除步骤|Remover passo|Eliminar paso|Schritt entfernen
 Reference an earlier response with|引用前面响应的格式：|Referencie uma resposta anterior com|Referencia una respuesta anterior con|Frühere Antwort referenzieren mit
 Add step|添加步骤|Adicionar passo|Añadir paso|Schritt hinzufügen
 Add contract step|添加合约步骤|Adicionar passo de contrato|Añadir paso de contrato|Vertragsschritt hinzufügen
+Choose a contract and method.|选择合约和方法。|Escolha um contrato e um método.|Elige un contrato y un método.|Vertrag und Methode auswählen.
 Method|方法|Método|Método|Methode
 Select method|选择方法|Selecionar método|Seleccionar método|Methode auswählen
 Value|值|Valor|Valor|Wert
@@ -272,6 +273,7 @@ Condition|条件|Condição|Condición|Bedingung
 Equals|等于|Igual a|Igual a|Ist gleich
 Exists|存在|Existe|Existe|Existiert
 Greater than or equal|大于等于|Maior ou igual a|Mayor o igual que|Größer oder gleich
+Expected reference|预期引用|Referência esperada|Referencia esperada|Erwartete Referenz
 Expected value|预期值|Valor esperado|Valor esperado|Sollwert
 Valid JSON, e.g. 7 or "me-demo"|有效 JSON，例如 7 或 "me-demo"|JSON válido, por exemplo 7 ou "me-demo"|JSON válido, por ejemplo 7 o "me-demo"|Gültiges JSON, z. B. 7 oder "me-demo"
 Skip to workspace|跳到工作区|Ir para o espaço de trabalho|Ir al espacio de trabajo|Zum Arbeitsbereich springen
